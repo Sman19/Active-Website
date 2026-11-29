@@ -1143,6 +1143,15 @@
               </div>
             </div>
           </div>
+          <div class="sidebar-section">
+            <label class="sidebar-label">Top 3 Delivering Dealers</label>
+            <div class="sidebar-chart-card">
+              <div class="sidebar-chart-wrap" style="height: 220px;">
+                <canvas id="dealerChart" role="img" aria-label="Top three delivering dealers"></canvas>
+              </div>
+              <p id="dealerChartEmpty" hidden style="text-align:center;color:#64748b;padding:12px;">No dealer information available</p>
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -1296,6 +1305,7 @@
     let exteriorPieChart = null;
     let interiorPieChart = null;
     let transmissionPieChart = null;
+    let dealerChart = null;
     let currentSort = { field: null, direction: null };
     let documentLimitReached = false;
     let lastDocumentLimitResult = null;
@@ -2285,7 +2295,40 @@
       updateSortIndicators();
     }
 
+    function updateDealerChart() {
+      const counts = new Map();
+      for (const vehicle of filteredVehicles) {
+        const name = String(vehicle.dealer || "").trim().replace(/\s+/g, " ");
+        if (!name || /^(no information|unknown|n\/?a|none|null|-)$/i.test(name)) continue;
+        const key = name.toLowerCase();
+        const entry = counts.get(key) || { name, count: 0 };
+        entry.count++;
+        counts.set(key, entry);
+      }
+      const top = [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 3);
+      const canvas = document.getElementById("dealerChart");
+      if (dealerChart) { dealerChart.destroy(); dealerChart = null; }
+      canvas.parentElement.hidden = !top.length;
+      document.getElementById("dealerChartEmpty").hidden = !!top.length;
+      if (!top.length) return;
+      dealerChart = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: top.map(d => d.name),
+          datasets: [{ data: top.map(d => d.count), backgroundColor: ["#2563eb", "#64748b", "#94a3b8"], borderRadius: 5 }]
+        },
+        options: {
+          indexAxis: "y", responsive: true, maintainAspectRatio: false,
+          layout: { padding: { right: 24 } },
+          scales: { x: { beginAtZero: true, grace: "20%", ticks: { precision: 0 } }, y: { ticks: { font: { size: 10 }, autoSkip: false }, grid: { display: false } } },
+          plugins: { legend: { display: false }, datalabels: { anchor: "end", align: "end", color: "#111827", font: { weight: "bold" } }, tooltip: { callbacks: { label: ctx => `${ctx.raw} vehicle(s)` } } }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+
     function updateCharts() {
+      updateDealerChart();
       const exteriorCounts = {};
       const interiorCounts = {};
       const transmissionCounts = {
