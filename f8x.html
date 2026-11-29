@@ -594,7 +594,7 @@
     .header-year { width: 70px; }
     .header-vin { width: 200px; }
     .header-packages { width: 400px; }
-    .header-msrp { width: 120px; }
+    .header-msrp { width: 155px; }
     .header-dealer { width: 280px; }
     .header-comments { width: 260px; }
 
@@ -607,7 +607,7 @@
     .cell-year { width: 70px; }
     .cell-vin { width: 200px; }
     .cell-packages { width: 400px; }
-    .cell-msrp { width: 120px; }
+    .cell-msrp { width: 155px; }
     .cell-dealer { width: 280px; }
     .cell-comments { width: 260px; }
 
@@ -3368,7 +3368,7 @@
         const pageSize = 1000;
         for (let offset = 0; ; offset += pageSize) {
           const query = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
-          query.searchParams.set('select', 'vin,model,model_year,exterior_color,interior_color,package_codes,msrp,dealer_name,comments,original_csv_data');
+          query.searchParams.set('select', 'vin,model,model_year,exterior_color,interior_color,package_codes,msrp,national_market,dealer_name,comments,original_csv_data');
           query.searchParams.set('model', `eq.${dataset.model}`);
           query.searchParams.set('model_year', `eq.${year}`);
           query.searchParams.set('order', 'id.asc');
@@ -3412,8 +3412,10 @@
           raw.EXTERIOR = record.exterior_color || raw.EXTERIOR || "";
           raw.INTERIOR = record.interior_color || raw.INTERIOR || "";
           raw["Package Codes"] = record.package_codes || raw["Package Codes"] || "";
-          raw.MSRP = record.msrp == null ? (raw.MSRP || "") :
-            `$${Number(record.msrp).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+          const isCanadian = String(record.national_market || "").trim().toUpperCase() === "CA" ||
+            parsePackageCodes(raw["Package Codes"]).some(code => /^0?838$/.test(String(code).trim()));
+          raw.MSRP = record.msrp == null ? "" :
+            `$${Number(record.msrp).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${isCanadian ? " CAD" : ""}`;
           raw["DEALER NAME"] = record.dealer_name || raw["DEALER NAME"] || "";
           raw[commentsHeaderName] = record.comments ?? "";
           const vehicle = buildVehicle(raw);
