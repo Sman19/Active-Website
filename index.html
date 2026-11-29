@@ -1507,13 +1507,36 @@
 
     /* M ARCHIV - custom Clerk test sign-in skin */
     #clerkGate {
-      position: fixed; inset: 0; z-index: 99999; overflow-y: auto;
+      position: fixed; inset: 0; z-index: 99999;
+      overflow-x: hidden; overflow-y: auto;
+      overscroll-behavior: none;
+      isolation: isolate;
       display: flex; flex-direction: column; align-items: center;
       justify-content: flex-start; padding: 108px 16px 60px;
-      background: linear-gradient(90deg,rgba(0,0,0,.58),rgba(0,0,0,.2) 50%,rgba(0,0,0,.58)),
-        url("https://raw.githubusercontent.com/Sman19/2017-BMW-M2-Active-Website/0375d65f454d31f6d9f6ec104d46bf2695f75f63/crtrep%20login.png") center/cover fixed;
+      background: #111;
       color: #fff;
     }
+    /* Separate, non-interactive wallpaper; no mobile fixed-background bug. */
+    #clerkGate::before {
+      content: "";
+      position: fixed; inset: 0;
+      z-index: -1;
+      background: linear-gradient(90deg,rgba(0,0,0,.58),rgba(0,0,0,.2) 50%,rgba(0,0,0,.58)),
+        url("https://raw.githubusercontent.com/Sman19/2017-BMW-M2-Active-Website/0375d65f454d31f6d9f6ec104d46bf2695f75f63/crtrep%20login.png") center/cover no-repeat;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    @supports (height: 100lvh) {
+      #clerkGate::before { bottom: auto; height: 100lvh; }
+    }
+    html:has(#clerkGate:not([hidden])),
+    body:has(#clerkGate:not([hidden])) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    #clerkGate .login-card, #clerkGate .login-footer { flex-shrink: 0; }
+    #clerkGate .login-topbar { z-index: 2; }
     #clerkGate[hidden] { display: none; }
     #clerkGate .login-topbar { position: fixed; top: 0; left: 0; right: 0; height: 82px;
       display:flex; align-items:center; padding: 14px 26px; background:rgba(0,0,0,.94);
