@@ -2310,7 +2310,7 @@
       const dealerCounts = {};
       filteredVehicles.forEach(vehicle => {
         const dealer = String(vehicle.dealer || "").trim();
-        if (!dealer || dealer === "-" || dealer.toLowerCase() === "unknown") return;
+        if (!dealer || ["-", "unknown", "no information"].includes(dealer.toLowerCase())) return;
         dealerCounts[dealer] = (dealerCounts[dealer] || 0) + 1;
       });
 
