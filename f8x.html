@@ -1060,6 +1060,15 @@
         max-width: calc(100vw - 260px);
       }
     }
+    .dealer-ranking-card { padding: 14px 12px; }
+    .top-dealers-list { display: flex; flex-direction: column; gap: 14px; }
+    .dealer-rank-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: "rank name count" "rank bar bar"; column-gap: 8px; row-gap: 6px; align-items: center; }
+    .dealer-rank-number { grid-area: rank; width: 24px; height: 24px; border-radius: 50%; background: #111827; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+    .dealer-rank-name { grid-area: name; min-width: 0; font-size: 12px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dealer-rank-count { grid-area: count; font-size: 12px; font-weight: 700; color: #111827; white-space: nowrap; }
+    .dealer-bar-track { grid-area: bar; height: 7px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .dealer-bar-fill { height: 100%; background: #e11d21; border-radius: 999px; transition: width 0.25s ease; }
+    .dealer-empty { color: #6b7280; font-size: 12px; text-align: center; padding: 8px 0; }
   </style>
 </head>
 
@@ -1118,6 +1127,15 @@
           </div>
 
           <div class="sidebar-section">
+            <label class="sidebar-label">Top 3 Dealers</label>
+            <div class="sidebar-chart-card dealer-ranking-card">
+              <div id="top-dealers-list" class="top-dealers-list">
+                <div class="dealer-empty">Loading dealer data...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sidebar-section">
             <label class="sidebar-label">Exterior Breakdown</label>
             <div class="sidebar-chart-card">
               <div class="sidebar-chart-wrap">
@@ -1141,15 +1159,6 @@
               <div class="sidebar-chart-wrap">
                 <canvas id="transmissionPieChart"></canvas>
               </div>
-            </div>
-          </div>
-          <div class="sidebar-section">
-            <label class="sidebar-label">Top 3 Delivering Dealers</label>
-            <div class="sidebar-chart-card">
-              <div class="sidebar-chart-wrap" style="height: 220px;">
-                <canvas id="dealerChart" role="img" aria-label="Top three delivering dealers"></canvas>
-              </div>
-              <p id="dealerChartEmpty" hidden style="text-align:center;color:#64748b;padding:12px;">No dealer information available</p>
             </div>
           </div>
         </div>
@@ -1305,7 +1314,6 @@
     let exteriorPieChart = null;
     let interiorPieChart = null;
     let transmissionPieChart = null;
-    let dealerChart = null;
     let currentSort = { field: null, direction: null };
     let documentLimitReached = false;
     let lastDocumentLimitResult = null;
@@ -2295,40 +2303,41 @@
       updateSortIndicators();
     }
 
-    function updateDealerChart() {
-      const counts = new Map();
-      for (const vehicle of filteredVehicles) {
-        const name = String(vehicle.dealer || "").trim().replace(/\s+/g, " ");
-        if (!name || /^(no information|unknown|n\/?a|none|null|-)$/i.test(name)) continue;
-        const key = name.toLowerCase();
-        const entry = counts.get(key) || { name, count: 0 };
-        entry.count++;
-        counts.set(key, entry);
-      }
-      const top = [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 3);
-      const canvas = document.getElementById("dealerChart");
-      if (dealerChart) { dealerChart.destroy(); dealerChart = null; }
-      canvas.parentElement.hidden = !top.length;
-      document.getElementById("dealerChartEmpty").hidden = !!top.length;
-      if (!top.length) return;
-      dealerChart = new Chart(canvas, {
-        type: "bar",
-        data: {
-          labels: top.map(d => d.name),
-          datasets: [{ data: top.map(d => d.count), backgroundColor: ["#2563eb", "#64748b", "#94a3b8"], borderRadius: 5 }]
-        },
-        options: {
-          indexAxis: "y", responsive: true, maintainAspectRatio: false,
-          layout: { padding: { right: 24 } },
-          scales: { x: { beginAtZero: true, grace: "20%", ticks: { precision: 0 } }, y: { ticks: { font: { size: 10 }, autoSkip: false }, grid: { display: false } } },
-          plugins: { legend: { display: false }, datalabels: { anchor: "end", align: "end", color: "#111827", font: { weight: "bold" } }, tooltip: { callbacks: { label: ctx => `${ctx.raw} vehicle(s)` } } }
-        },
-        plugins: [ChartDataLabels]
+    function updateTopDealers() {
+      const container = document.getElementById("top-dealers-list");
+      if (!container) return;
+
+      const dealerCounts = {};
+      filteredVehicles.forEach(vehicle => {
+        const dealer = String(vehicle.dealer || "").trim();
+        if (!dealer || dealer === "-" || dealer.toLowerCase() === "unknown") return;
+        dealerCounts[dealer] = (dealerCounts[dealer] || 0) + 1;
       });
+
+      const topDealers = Object.entries(dealerCounts)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 3);
+
+      if (!topDealers.length) {
+        container.innerHTML = '<div class="dealer-empty">No dealer data available</div>';
+        return;
+      }
+
+      const highestCount = topDealers[0][1];
+      container.innerHTML = topDealers.map(([dealer, count], index) => {
+        const width = highestCount ? Math.max((count / highestCount) * 100, 4) : 0;
+        return `
+          <div class="dealer-rank-row" title="${escapeHtml(dealer)}">
+            <div class="dealer-rank-number">${index + 1}</div>
+            <div class="dealer-rank-name">${escapeHtml(dealer)}</div>
+            <div class="dealer-rank-count">${count.toLocaleString()}</div>
+            <div class="dealer-bar-track"><div class="dealer-bar-fill" style="width: ${width}%"></div></div>
+          </div>`;
+      }).join("");
     }
 
     function updateCharts() {
-      updateDealerChart();
+      updateTopDealers();
       const exteriorCounts = {};
       const interiorCounts = {};
       const transmissionCounts = {
