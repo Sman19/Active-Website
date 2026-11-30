@@ -1084,7 +1084,7 @@
         <a class="top-nav-home" href="index.html">Home</a>
       </div>
       <div class="top-nav-center">
-        <span>2016 F82 M4 GTS</span>
+        <span id="dataset-heading">2016 F82 M4 GTS</span>
         <span class="divider">|</span>
         <span>U.S/Canada</span>
       </div>
@@ -1108,7 +1108,7 @@
       <div class="owner-pill"></div>
       <div class="owner-labels">
         <span class="owner-main">M ARCHIV</span>
-        <span class="owner-sub">2016 M4 GTS Inventory</span>
+        <span class="owner-sub" id="dataset-inventory-heading">2016 M4 GTS Inventory</span>
       </div>
     </div>
 
@@ -1123,6 +1123,7 @@
             <label class="sidebar-label" for="dataset-select">Dataset</label>
             <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
               <option value="2016_M4_GTS">2016 F82 M4 GTS</option>
+              <option value="2019_2020_M4_CS">2019–2020 F82 M4 CS</option>
             </select>
           </div>
 
@@ -1352,7 +1353,8 @@
 
     // Add future F80/F82/F83 datasets here, using exact Supabase model labels.
     const DATASETS = {
-      "2016_M4_GTS": { model: "F82 M4 GTS", year: 2016, chassis: "F82", label: "M4 GTS", transmission: "M DCT" }
+      "2016_M4_GTS": { model: "F82 M4 GTS", years: [2016], code: "4S93", title: "2016 F82 M4 GTS", chassis: "F82", label: "M4 GTS", transmission: "M DCT" },
+      "2019_2020_M4_CS": { model: "F82 M4 CS", years: [2019, 2020], code: "3S73", title: "2019–2020 F82 M4 CS", chassis: "F82", label: "M4 CS", transmission: "M DCT" }
     };
     const defaultColors = {
       "300": { rgb: "244,244,236", name: "Alpine White"  , image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/6d23618675bf63b7f9ae5d492067fcb3837093d0/F82%20GTS%20Mineral%20White%20Metallic.png?raw=true" },
@@ -1362,6 +1364,22 @@
     };
     // Frozen paint and upholstery codes should be confirmed from AIR records.
     const defaultInteriors = {};
+    // M4 CS IMAGE CONFIGURATION — paste your GitHub raw image URLs here.
+    // RGB values are approximate display swatches, not factory paint samples.
+    const csColors = {
+      "B51": { rgb: "25,65,135", name: "San Marino Blue Metallic", image: "" },
+      "300": { rgb: "244,244,236", name: "Alpine White III", image: "" },
+      "C39": { rgb: "105,110,112", name: "Lime Rock Grey Metallic", image: "" },
+      "475": { rgb: "32,33,36", name: "Black Sapphire Metallic", image: "" },
+      "A75": { rgb: "155,28,37", name: "Melbourne Red Metallic", image: "" },
+      "P5Z": { rgb: "42,56,78", name: "Frozen Dark Blue II Metallic", image: "" }
+    };
+    const csInteriors = {
+      "GMAT": { description: "Anthracite Alcantara/Leather", image: "" },
+      "LKSW": { description: "LKSW - Unknown Upholstery Code", image: "" }
+    };
+    function activeColors() { return currentCsvFile === "2019_2020_M4_CS" ? csColors : defaultColors; }
+    function activeInteriors() { return currentCsvFile === "2019_2020_M4_CS" ? csInteriors : defaultInteriors; }
     const defaultPackages = {
       "838": "838 - Canadian specification",
       "2MK": "2MK - M Double-Clutch Transmission",
@@ -1395,14 +1413,21 @@
     }
 
     function getCsvFileFromUrl() {
-      const key = new URLSearchParams(location.search).get("dataset");
-      return Object.hasOwn(DATASETS, key) ? key : "2016_M4_GTS";
+      const params = new URLSearchParams(location.search);
+      const code = (params.get("model_code") || "").toUpperCase();
+      const match = Object.keys(DATASETS).find(key => DATASETS[key].code === code);
+      const key = params.get("dataset");
+      return match || (Object.hasOwn(DATASETS, key) ? key : "2016_M4_GTS");
     }
     function getYearsForDataset(dataset) {
-      return DATASETS[dataset] ? [DATASETS[dataset].year] : [];
+      return DATASETS[dataset] ? DATASETS[dataset].years : [];
     }
     function syncDatasetDropdown() {
       document.getElementById("dataset-select").value = currentCsvFile;
+      const dataset = DATASETS[currentCsvFile];
+      document.getElementById("dataset-heading").textContent = dataset.title;
+      document.getElementById("dataset-inventory-heading").textContent = dataset.title + " Inventory";
+      document.title = "M ARCHIV | " + dataset.title;
     }
     async function handleDatasetChange(dataset) {
       if (!Object.hasOwn(DATASETS, dataset)) return;
@@ -1410,6 +1435,9 @@
       currentCsvFile = dataset;
       const url = new URL(location.href);
       url.searchParams.set('dataset', dataset);
+      url.searchParams.set('model_code', DATASETS[dataset].code);
+      url.searchParams.delete('year');
+      url.searchParams.delete('vin');
       history.pushState({dataset}, '', url);
       await loadCSV();
     }
@@ -1498,7 +1526,7 @@
         ctx.drawImage(canvas, x, y, drawW, drawH);
 
         const link = document.createElement("a");
-        link.download = "F82-M4-GTS-Database-Instagram-Story.png";
+        link.download = `${DATASETS[currentCsvFile].label.replaceAll(" ", "-")}-Database-Instagram-Story.png`;
         link.href = story.toDataURL("image/png");
         link.click();
       } catch (err) {
@@ -1861,12 +1889,12 @@
       const raw = String(codeOrName || "").trim();
       const code = extractCode(raw);
 
-      if (defaultColors[code]) return defaultColors[code];
+      if (activeColors()[code]) return activeColors()[code];
 
-      const byName = Object.values(defaultColors).find(c => normalize(c.name) === normalize(raw));
+      const byName = Object.values(activeColors()).find(c => normalize(c.name) === normalize(raw));
       if (byName) return byName;
 
-      const byCombinedName = Object.values(defaultColors).find(c => normalize(raw).includes(normalize(c.name)));
+      const byCombinedName = Object.values(activeColors()).find(c => normalize(raw).includes(normalize(c.name)));
       if (byCombinedName) return byCombinedName;
 
       return null;
@@ -1883,12 +1911,12 @@
       }
       const code = extractCode(raw);
 
-      if (defaultInteriors[code]) return defaultInteriors[code];
+      if (activeInteriors()[code]) return activeInteriors()[code];
 
-      const byDescription = Object.values(defaultInteriors).find(i => normalize(i.description) === normalize(raw));
+      const byDescription = Object.values(activeInteriors()).find(i => normalize(i.description) === normalize(raw));
       if (byDescription) return byDescription;
 
-      const byCombinedDescription = Object.values(defaultInteriors).find(i => normalize(raw).includes(normalize(i.description)));
+      const byCombinedDescription = Object.values(activeInteriors()).find(i => normalize(raw).includes(normalize(i.description)));
       if (byCombinedDescription) return byCombinedDescription;
 
       return null;
@@ -1908,7 +1936,7 @@
 
     function getExteriorChartColor(code) {
       const cleanCode = String(code || "").trim().toUpperCase();
-      const colorData = defaultColors[cleanCode];
+      const colorData = activeColors()[cleanCode];
       if (!colorData || !colorData.rgb) return "rgb(180, 180, 180)";
       return `rgb(${colorData.rgb})`;
     }
@@ -3421,7 +3449,7 @@
         for (let offset = 0; ; offset += pageSize) {
           const query = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
           query.searchParams.set('select', 'vin,model,model_year,exterior_color,interior_color,package_codes,msrp,national_market,dealer_name,comments,original_csv_data');
-          query.searchParams.set('model', `eq.${dataset.model}`);
+          query.searchParams.set('model_code', `eq.${dataset.code}`);
           query.searchParams.set('model_year', `eq.${year}`);
           query.searchParams.set('order', 'id.asc');
           query.searchParams.set('limit', String(pageSize));
@@ -3464,7 +3492,7 @@
           raw.EXTERIOR = record.exterior_color || raw.EXTERIOR || "";
           raw.INTERIOR = record.interior_color || raw.INTERIOR || "";
           raw["Package Codes"] = record.package_codes || raw["Package Codes"] || "";
-          const isCanadian = String(record.national_market || "").trim().toUpperCase() === "CA" ||
+          const isCanadian = ["CA", "CAN", "CANADA"].includes(String(record.national_market || "").trim().toUpperCase()) ||
             parsePackageCodes(raw["Package Codes"]).some(code => /^0?838$/.test(String(code).trim()));
           raw.MSRP = record.msrp == null ? "" :
             `$${Number(record.msrp).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${isCanadian ? " CAD" : ""}`;
@@ -3483,9 +3511,12 @@
         selectedVehicles.clear();
         document.getElementById("total-count").textContent = vehicles.length;
         document.getElementById("count").textContent = vehicles.length;
-        renderTable(filteredVehicles);
-        updateCharts();
-        updateSortIndicators();
+        closeSidePanel();
+        const params = new URLSearchParams(location.search);
+        document.querySelectorAll('.filter-input').forEach(input => {
+          input.value = input.dataset.field === 'year' ? (params.get('year') || '') : input.dataset.field === 'vin' ? (params.get('vin') || '') : '';
+        });
+        applyFilters();
         console.info(`Supabase loaded ${vehicles.length} F8X vehicles (${years.join(", ")})`);
       } catch (err) {
         if (requestId !== datasetRequestId) return;
@@ -3516,6 +3547,7 @@
         setupFilterInputs();
         setupSortableHeaders();
         setupColumnDragAndDrop();
+        currentCsvFile = getCsvFileFromUrl();
         loadCSV();
       } catch (error) {
         console.error("Clerk authentication failed:", error);
