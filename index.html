@@ -2508,7 +2508,13 @@
         summary[series].years[String(year)] = (summary[series].years[String(year)] || 0) + count;
       });
 
-      const order = ["F87 M2", "E82 1M", "E90 M3", "E92 M3", "F82 M4 GTS", "F82 M4 CS", "F97 X3M", "G80 M3"];
+      const gts = summary["F82 M4 GTS"] || { total: 0, years: {} };
+      const cs = summary["F82 M4 CS"] || { total: 0, years: {} };
+      if (summary["F82 M4 GTS"] || summary["F82 M4 CS"]) {
+        summary["F82 M4 Special Editions"] = { total: gts.total + cs.total, years: {} };
+      }
+
+      const order = ["F87 M2", "E82 1M", "E90 M3", "E92 M3", "F82 M4 Special Editions", "F97 X3M", "G80 M3"];
       const grid = document.getElementById("archiveSeriesGrid");
       const total = document.getElementById("archiveSummaryTotal");
       const box = document.getElementById("archiveSummary");
@@ -2575,6 +2581,18 @@
           );
           preLciYearsLabel = "2008–2010";
           lciYearsLabel = "2011–2013";
+        }
+
+        if (name === "F82 M4 Special Editions") {
+          return `<div class="archive-series-card">
+            <div class="archive-series-head"><div class="archive-series-name">F82 M4 Special Editions</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
+            <div class="archive-era-breakdown">
+              <a class="archive-era-box g80-era-link" href="f8x.html"><div class="archive-era-info"><div class="archive-era-title">M4 GTS</div><div class="archive-era-years">2016</div></div><div class="archive-era-total">${gts.total.toLocaleString()}</div></a>
+              <a class="archive-era-box g80-era-link" href="f8x.html?model_code=3S73"><div class="archive-era-info"><div class="archive-era-title">M4 CS</div><div class="archive-era-years">2019–2020</div></div><div class="archive-era-total">${cs.total.toLocaleString()}</div></a>
+            </div>
+            <div class="archive-years" style="margin-top:10px">${Object.keys(cs.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?model_code=3S73&amp;file=${encodeURIComponent(year + ' F82 M4 CS.csv')}"><strong>${escapeHtml(year)}</strong> · ${cs.years[year].toLocaleString()}</a>`).join("")}</div>
+            <a class="archive-series-linkhint g80-open-link" href="f8x.html">VIEW F82 M4 DATABASE →</a>
+          </div>`;
         }
 
         if (name === "G80 M3") {
