@@ -1936,7 +1936,14 @@
         <div class="series-cell muted" data-label="Notes">ACTIVE</div>
         <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html">Open</a></div>
       </div>
-     <div class="series-row">
+      <div class="series-row">
+        <div class="series-main">F82 M4 CS</div>
+        <div class="series-cell" data-label="Generation">F82</div>
+        <div class="series-cell" data-label="Body Style">Coupe</div>
+        <div class="series-cell muted" data-label="Notes">ACTIVE</div>
+        <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html?model_code=3S73">Open</a></div>
+      </div>
+      <div class="series-row">
         <div class="series-main">F97 X3M</div>
         <div class="series-cell" data-label="Generation">F97</div>
         <div class="series-cell" data-label="Body Style">X3M</div>
@@ -2501,7 +2508,7 @@
         summary[series].years[String(year)] = (summary[series].years[String(year)] || 0) + count;
       });
 
-      const order = ["F87 M2", "E82 1M", "E90 M3", "E92 M3", "F82 M4 GTS", "F97 X3M", "G80 M3"];
+      const order = ["F87 M2", "E82 1M", "E90 M3", "E92 M3", "F82 M4 GTS", "F82 M4 CS", "F97 X3M", "G80 M3"];
       const grid = document.getElementById("archiveSeriesGrid");
       const total = document.getElementById("archiveSummaryTotal");
       const box = document.getElementById("archiveSummary");
@@ -2515,6 +2522,7 @@
         "E92 M3": "E92%20Coupe.html",
         "F97 X3M": "F97%20X3M.html",
         "F82 M4 GTS": "f8x.html",
+        "F82 M4 CS": "f8x.html?model_code=3S73",
         "G80 M3": "G80_M3.html"
       };
 
@@ -2614,6 +2622,10 @@
                     "2011": "2011 E92 M3 Coupe.csv",
                     "2012": "2012 E92 M3 Coupe.csv",
                     "2013": "2013 E92 M3 Coupe.csv"
+                  },
+                  "F82 M4 CS": {
+                    "2019": "2019 F82 M4 CS.csv",
+                    "2020": "2020 F82 M4 CS.csv"
                   },
                   "F97 X3M": {
                     "2020": "2020 F97 X3M.csv",
@@ -2765,6 +2777,7 @@
       else if (/E90|M3 Sedan|\bCRT\b/i.test(model)) series = "E90 M3";
       else if (/E92|M3 Coupe/i.test(model)) series = "E92 M3";
       else if (/M4\s+GTS/i.test(model)) series = "F82 M4 GTS";
+      else if (/M4\s+CS/i.test(model) || String(record.model_code || "").toUpperCase() === "3S73") series = "F82 M4 CS";
       else if (/F97|X3\s?M/i.test(model)) series = "F97 X3M";
       else if (/F87|E82|E90|E92|F97/i.test(sourceFromOriginal)) {
         series = sourceFromOriginal.match(/F87/i) ? "F87 M2" :
@@ -2777,6 +2790,7 @@
         series === "E90 M3" ? `${year} E90 M3 Sedan${/CRT/i.test(model) ? " CRT" : ""}.csv` :
         series === "E92 M3" ? `${year} E92 M3 Coupe.csv` :
         series === "F82 M4 GTS" ? `${year} F82 M4 GTS.csv` :
+        series === "F82 M4 CS" ? `${year} F82 M4 CS.csv` :
         series === "F97 X3M" ? `${year} F97 X3M.csv` :
         sourceFromOriginal || `${year} ${model}`;
       const rawValues = Array.isArray(original.__values) ? original.__values : [];
@@ -2846,6 +2860,20 @@
           summary = summary.filter(r => r.series !== "F82 M4 GTS");
           summary.push({ series: "F82 M4 GTS", year: 2016, total: Number(count) });
         } catch (e) { console.warn("M4 GTS count unavailable", e); }
+        // Fetch exact M4 CS counts by year; replace legacy rows only after both requests succeed.
+        try {
+          const csRows = await Promise.all([2019, 2020].map(async year => {
+            const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
+            url.searchParams.set("select", "id");
+            url.searchParams.set("model_code", "eq.3S73");
+            url.searchParams.set("model_year", `eq.${year}`);
+            const response = await fetch(url, { method: "HEAD", headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Prefer: "count=exact" } });
+            const count = response.headers.get("content-range")?.split("/").pop();
+            if (!response.ok || !/^\d+$/.test(count || "")) throw new Error("M4 CS count unavailable");
+            return { series: "F82 M4 CS", year, total: Number(count) };
+          }));
+          summary = summary.filter(r => r.series !== "F82 M4 CS").concat(csRows);
+        } catch (e) { console.warn("M4 CS count unavailable", e); }
         archiveSummaryRows = summary;
         archiveTotal = summary.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
         if (!summary.some(r=>r.series === "G80 M3")) archiveTotal += g80BreakdownRows.reduce((n,r)=>n+(Number(r.total)||0),0);
