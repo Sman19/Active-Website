@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>F97 X3 M Archiv</title>
+  <title>F97 / F98 M Archiv</title>
 
   <link 
     id="favicon"
@@ -1098,7 +1098,7 @@
         <a class="top-nav-home" href="index.html">Home</a>
       </div>
       <div class="top-nav-center">
-        <span>F97 X3 M</span>
+        <span>F97 X3 M / F98 X4 M</span>
         <span class="divider">|</span>
         <span>U.S/Canada</span>
       </div>
@@ -1125,7 +1125,7 @@
       <div class="owner-pill"></div>
       <div class="owner-labels">
         <span class="owner-main">M ARCHIV</span>
-        <span class="owner-sub">F97 X3 M Inventory</span>
+        <span class="owner-sub">F97 / F98 Inventory</span>
       </div>
     </div>
 
@@ -1137,14 +1137,22 @@
           <div class="sidebar-title">Filter Inventory</div>
 
           <div class="sidebar-section">
-            <label class="sidebar-label" for="dataset-select">Dataset</label>
+            <label class="sidebar-label" for="model-select">Model</label>
+            <select id="model-select" class="sidebar-select" onchange="applyFilters()">
+              <option value="">All Models</option>
+              <option value="F97">F97 X3 M</option>
+              <option value="F98">F98 X4 M</option>
+            </select>
+          </div>
+          <div class="sidebar-section">
+            <label class="sidebar-label" for="dataset-select">Model Year</label>
             <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
               <option value="ALL_YEARS">All Years (2020–2024)</option>
-              <option value="2020 F97 X3M.csv">2020 F97 X3M</option>
-              <option value="2021 F97 X3M.csv">2021 F97 X3M</option>
-              <option value="2022 F97 X3M.csv">2022 F97 X3M</option>
-              <option value="2023 F97 X3M.csv">2023 F97 X3M</option>
-              <option value="2024 F97 X3M.csv">2024 F97 X3M</option>
+              <option value="2020 F97 X3M.csv">2020</option>
+              <option value="2021 F97 X3M.csv">2021</option>
+              <option value="2022 F97 X3M.csv">2022</option>
+              <option value="2023 F97 X3M.csv">2023</option>
+              <option value="2024 F97 X3M.csv">2024</option>
             </select>
           </div>
 
@@ -1443,6 +1451,7 @@
 
     // Package descriptions/prices can be added as F97 data is verified.
     // Unknown codes are displayed exactly as they appear in the dataset.
+    const f98ExteriorImages = {}; // Add F98 paint-code image URLs here.
     const defaultPackages = {};
     const baseMSRPByYear = {};
     const packagePrices2009 = {};
@@ -1603,7 +1612,7 @@
         ctx.drawImage(canvas, x, y, drawW, drawH);
 
         const link = document.createElement("a");
-        link.download = "F97-X3M-Database-Instagram-Story.png";
+        link.download = "F9X-Database-Instagram-Story.png";
         link.href = story.toDataURL("image/png");
         link.click();
       } catch (err) {
@@ -2117,7 +2126,7 @@
     function getVehicleFieldText(vehicle, field) {
       switch (field) {
         case "model":
-          return vehicle.model || "";
+          return vehicle.model === "F98" ? "F98 X4 M X4M" : "F97 X3 M X3M";
         case "exterior":
           return `${vehicle.exterior || ""} ${vehicle.exteriorCode || ""}`;
         case "interior":
@@ -2203,6 +2212,8 @@
 
     function getActiveFilters() {
       const filters = {};
+      const chassis = document.getElementById("model-select")?.value;
+      if (chassis) filters.chassis = chassis;
       document.querySelectorAll(".filter-input").forEach(input => {
         const value = input.value.trim();
         if (value) filters[input.dataset.field] = value;
@@ -2211,6 +2222,7 @@
     }
 
     function removeFilter(field) {
+      if (field === "chassis") document.getElementById("model-select").value = "";
       const input = document.querySelector(`.filter-input[data-field="${field}"]`);
       if (input) input.value = "";
       applyFilters();
@@ -2239,6 +2251,7 @@
     }
 
     function clearAllFilters() {
+      document.getElementById("model-select").value = "";
       document.querySelectorAll(".filter-input").forEach(input => {
         input.value = "";
       });
@@ -2392,6 +2405,10 @@
 
       filteredVehicles = vehicles.filter(vehicle => {
         for (const field in filters) {
+          if (field === "chassis") {
+            if (vehicle.model !== filters[field]) return false;
+            continue;
+          }
           if (field === "packages") {
             if (!matchesPackageFilter(vehicle, filters[field])) return false;
             continue;
@@ -2741,8 +2758,7 @@
       const vehicleName = document.getElementById("panel-vehicle-name");
       const vehicleInfoEl = document.getElementById("panel-vehicle-info");
 
-      const modelType = "F97";
-      vehicleName.textContent = `${modelType} X3 M`;
+      vehicleName.textContent = vehicleInfo.model === "F98" ? "F98 X4 M" : "F97 X3 M";
       vehicleInfoEl.textContent = `${formatVin(vehicleInfo.vin) || "Unknown VIN"}`;
       updateSidePanelMenuAvailability(vehicleInfo);
       panel.classList.add("open");
@@ -2842,7 +2858,7 @@
         ? result.message
         : "You have reached the 5 document request limit in the last 24 hours. Please try again later.";
 
-      alert(`${message}\n\nThanks for helping protect the BMW F97 X3 M Database.`);
+      alert(`${message}\n\nThanks for helping protect the BMW F97 / F98 M Database.`);
     }
 
     async function checkDocumentLimit(documentType, vehicle) {
@@ -2857,7 +2873,7 @@
           username: getAuthProUsername(),
           documentType: documentType,
           vin: vehicle && vehicle.vin ? vehicle.vin : "",
-          source: "F97 X3 M Database",
+          source: "F97 / F98 M Database",
           timestamp: new Date().toISOString()
         })
       });
@@ -3314,7 +3330,7 @@
           ? vehicle.packageDetails.map(item => escapeHtml(item)).join("<br>")
           : "";
 
-        const modelCode = "F97";
+        const modelCode = escapeHtml(vehicle.model);
 
         row.innerHTML = `
           <div class="cell cell-checkbox">
@@ -3478,7 +3494,7 @@
         for (let offset = 0; ; offset += 1000) {
           const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
           url.searchParams.set("select", "*");
-          url.searchParams.set("model", "eq.X3M");
+          url.searchParams.set("model", "in.(X3M,X4M)");
           url.searchParams.set("model_year", `eq.${year}`);
           url.searchParams.set("order", "vin.asc");
           url.searchParams.set("limit", "1000");
@@ -3509,13 +3525,16 @@
         "Package Codes": record.package_codes || original["Package Codes"] || original.PACKAGES || "",
         VIN: record.vin || original.VIN || "",
         YEAR: String(record.model_year || ""),
-        MODEL: original.MODEL || "F97",
+        MODEL: record.model === "X4M" ? "F98" : "F97",
         MSRP: record.msrp ?? original.MSRP ?? "",
         "DEALER NAME": record.dealer_name || original["DEALER NAME"] || "",
         [commentsHeaderName]: record.comments ?? original[commentsHeaderName] ?? original.Notes ?? ""
       };
       const vehicle = buildVehicle(row);
-      vehicle.sourceSheet = `${record.model_year} F97 X3M`;
+      vehicle.sourceSheet = `${record.model_year} ${vehicle.model} ${record.model}`;
+      if (vehicle.model === "F98") {
+        vehicle.exteriorData = { ...vehicle.exteriorData, image: f98ExteriorImages[vehicle.exteriorCode] || "" };
+      }
       return vehicle;
     }
 
@@ -3525,7 +3544,7 @@
       if (currentCsvFile !== "ALL_YEARS" && !X3M_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
-      table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading X3M inventory from Supabase...</div></div>';
+      table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading F97 / F98 inventory from Supabase...</div></div>';
       try {
         const year = X3M_YEAR_FILES[currentCsvFile];
         const rows = currentCsvFile === "ALL_YEARS"
@@ -3538,13 +3557,11 @@
         selectedVehicles.clear();
         document.getElementById("total-count").textContent = vehicles.length;
         document.getElementById("count").textContent = vehicles.length;
-        renderTable(filteredVehicles);
-        updateCharts();
-        updateSortIndicators();
+        applyFilters();
       } catch (err) {
         if (requestId !== x3mRequestId) return;
         console.error("X3M Supabase load failed:", err);
-        table.innerHTML = `<div class="loading"><h3>Unable to load X3M data</h3><p>${escapeHtml(err.message)}</p></div>`;
+        table.innerHTML = `<div class="loading"><h3>Unable to load F97 / F98 data</h3><p>${escapeHtml(err.message)}</p></div>`;
       }
     }
 
