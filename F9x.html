@@ -416,7 +416,10 @@
     }
 
     .summary-checkbox { width: 16px; height: 16px; }
-    .summary-text { font-size: 18px; }
+    .summary-text { font-size: 16px; display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .chassis-counter + .chassis-counter { border-left: 1px solid #d1d5db; padding-left: 14px; }
+    .chassis-counter[hidden] { display: none; }
+    .chassis-counter { white-space: nowrap; }
 
     .active-filters-inline {
       display: flex;
@@ -1191,8 +1194,9 @@
         <div class="summary-row">
           <div class="summary-left">
             <input type="checkbox" class="summary-checkbox" />
-            <span class="summary-text">
-              <span id="count">0</span> of <span id="total-count">0</span> Vehicle(s)
+            <span class="summary-text" aria-live="polite">
+              <span class="chassis-counter" id="counter-F97"><strong>F97 X3 M:</strong> <span id="count-F97">0</span> of <span id="total-F97">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-F98"><strong>F98 X4 M:</strong> <span id="count-F98">0</span> of <span id="total-F98">0</span> Vehicle(s)</span>
             </span>
             <div id="active-filters" class="active-filters-inline"></div>
             <button class="column-reset-btn" type="button" onclick="resetColumnOrder()" title="Reset saved column order">Reset Columns</button>
@@ -2508,7 +2512,11 @@
       filteredVehicles = applyCurrentSort(filteredVehicles);
       visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
 
-      document.getElementById("count").textContent = filteredVehicles.length;
+      for (const chassis of ["F97", "F98"]) {
+        document.getElementById(`counter-${chassis}`).hidden = Boolean(filters.chassis && filters.chassis !== chassis);
+        document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => v.model === chassis).length.toLocaleString("en-US");
+        document.getElementById(`count-${chassis}`).textContent = filteredVehicles.filter(v => v.model === chassis).length.toLocaleString("en-US");
+      }
       renderTable(filteredVehicles);
       updateSelectionCount();
       updateCharts();
@@ -3636,8 +3644,6 @@
         filteredVehicles = applyCurrentSort([...vehicles]);
         visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
         selectedVehicles.clear();
-        document.getElementById("total-count").textContent = vehicles.length;
-        document.getElementById("count").textContent = vehicles.length;
         applyFilters();
       } catch (err) {
         if (requestId !== x3mRequestId) return;
