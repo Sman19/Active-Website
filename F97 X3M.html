@@ -1406,7 +1406,47 @@
       "359": { rgb: "131, 40, 64", name: "IND. Mora Red Metallic", image: "https://github.com/Sman19/F97-ext.380x260px/blob/43a654a388c63b509293ba7c6821012d5c4c18cc/F97%20X3M%20Mora%20Red%20Metallic.jpeg?raw=true" },
     };
 
-    // F97 X3 M interior references from the 2020 dataset.
+    // F98 X4 M / Competition — Exterior Paint & Images
+    const f98ExteriorColors = {
+      "300": { rgb: "244, 244, 236", name: "Alpine White", image: "" },
+      "A96": { rgb: "232, 232, 234", name: "Mineral White Metallic", image: "" },
+      "475": { rgb: "8, 10, 12", name: "Black Sapphire Metallic", image: "" },
+      "C28": { rgb: "160, 171, 175", name: "Donington Grey Metallic", image: "" },
+      "A90": { rgb: "65, 68, 72", name: "Dark Graphite Metallic", image: "" },
+      "C1N": { rgb: "181, 174, 155", name: "Sunstone Metallic", image: "" },
+       "416": { rgb: "41, 49, 77", name: "Carbon Black Metallic", image: "" },
+      "C3G": { rgb: "184, 27, 35", name: "Toronto Red Metallic", image: "" },
+      "C1M": { rgb: "42, 82, 121", name: "Phytonic Blue Metallic", image: "" },
+      "C1K": { rgb: "23, 0, 226", name: "Marina Bay Blue Metallic", image: "" },
+      "C4P": { rgb: "132, 138, 147", name: "Brooklyn Grey Metallic", image: "" },
+      "C4H": { rgb: "226, 225, 75", name: "Sau Paulo Metallic", image: "" },
+      "P6K": { rgb: "145, 164, 191", name: "IND. Nardo Grey Metallic", image: "" },
+      "P6M": { rgb: "125, 131, 145", name: "IND. Grigio Telesto Pearl Effect Metallic", image: "" },
+      "P7X": { rgb: "93, 101, 109", name: "IND. Frozen Deep Grey Metallic", image: "" },
+      "312": { rgb: "32, 74, 74", name: "IND. British Racing Green Metallic", image: "" },
+      "P7T": { rgb: "125, 177, 96", name: "IND. Verde Ermes", image: "" },
+      "P9N": { rgb: "111, 133, 183", name: "IND. Sepia II Metallic", image: "" },
+      "327": { rgb: "52, 133, 229", name: "IND. Santorini Blue", image: "" },
+      "205": { rgb: "92, 124, 125", name: "IND. Malachite Green Metallic", image: "" },
+      "B51": { rgb: "0, 33, 148", name: "IND. San Marino Blue Metallic", image: "" },
+      "C39": { rgb: "174, 182, 184", name: "IND. Lime Rock Gray Metallic", image: "" },
+      "A04": { rgb: "134, 131, 82", name: "IND. Urban Green", image: "" },
+      "P5T": { rgb: "3, 38, 157", name: "IND. Frozen Bay Blue Metallic Matte", image: "" },
+      "U91": { rgb: "50, 50, 53", name: "IND. Frozen Black Metallic", image: "" },
+      "283": { rgb: "134, 107, 172", name: "IND. Daytona Violet Pearl Metallic", image: "" },
+      "379": { rgb: "106, 122, 231", name: "IND. Velvet Blue", image: "" },
+      "S03": { rgb: "144, 44, 51", name: "IND. Ruby Red Metallic", image: "" },
+      "P7V": { rgb: "147, 196, 102", name: "IND. Java Green II Metallic", image: "" },
+      "440": { rgb: "172, 182, 185", name: "IND. Stratus Grey Metallic", image: "" },
+      "W93": { rgb: "249, 253, 233", name: "IND. Frozen Brilliant White Tricoat", image: "" },
+      "P85": { rgb: "92, 124, 125", name: "IND. Malachite Green II Metallic", image: "" },
+      "P56": { rgb: "0, 128, 0", name: "IND. Signal Green", image: "" },
+      "250": { rgb: "103, 132, 195", name: "IND. Macao Blue", image: "" },
+      "474": { rgb: "103, 132, 195", name: "IND. Sepia Violet Metallic", image: "" },
+      "359": { rgb: "131, 40, 64", name: "IND. Mora Red Metallic", image: "" },
+    };
+
+    // F97 / F98 — Shared Interior
     const defaultInteriors = {
       "LKSW": {
         image: "https://github.com/Sman19/F97-ext.380x260px/blob/665e73626734b2d9776435f1a5170e2a6dc22c83/Black%20Merino%20Leather.png?raw=true",
@@ -1451,7 +1491,6 @@
 
     // Package descriptions/prices can be added as F97 data is verified.
     // Unknown codes are displayed exactly as they appear in the dataset.
-    const f98ExteriorImages = {}; // Add F98 paint-code image URLs here.
     const defaultPackages = {};
     const baseMSRPByYear = {};
     const packagePrices2009 = {};
@@ -1970,16 +2009,17 @@
       return raw;
     }
 
-    function getColorData(codeOrName) {
+    function getColorData(codeOrName, model = "F97") {
+      const colors = model === "F98" ? f98ExteriorColors : defaultColors;
       const raw = String(codeOrName || "").trim();
       const code = extractCode(raw);
 
-      if (defaultColors[code]) return defaultColors[code];
+      if (colors[code]) return colors[code];
 
-      const byName = Object.values(defaultColors).find(c => normalize(c.name) === normalize(raw));
+      const byName = Object.values(colors).find(c => normalize(c.name) === normalize(raw));
       if (byName) return byName;
 
-      const byCombinedName = Object.values(defaultColors).find(c => normalize(raw).includes(normalize(c.name)));
+      const byCombinedName = Object.values(colors).find(c => normalize(raw).includes(normalize(c.name)));
       if (byCombinedName) return byCombinedName;
 
       return null;
@@ -2039,7 +2079,7 @@
 
     function getExteriorChartColor(code) {
       const cleanCode = String(code || "").trim().toUpperCase();
-      const colorData = defaultColors[cleanCode];
+      const colorData = filteredVehicles.find(v => v.exteriorCode === cleanCode && v.exteriorData?.rgb)?.exteriorData || f98ExteriorColors[cleanCode] || defaultColors[cleanCode];
       if (!colorData || !colorData.rgb) return "rgb(180, 180, 180)";
       return `rgb(${colorData.rgb})`;
     }
@@ -2096,7 +2136,7 @@
       const packageCodes = parsePackageCodes(packageCodesRaw);
       const packageDetails = packageCodes.map(code => getPackageDetail(code, year));
 
-      const exteriorData = getColorData(exteriorRaw);
+      const exteriorData = getColorData(exteriorRaw, model);
       const interiorData = getInteriorData(interiorRaw);
 
       return {
@@ -3532,9 +3572,6 @@
       };
       const vehicle = buildVehicle(row);
       vehicle.sourceSheet = `${record.model_year} ${vehicle.model} ${record.model}`;
-      if (vehicle.model === "F98") {
-        vehicle.exteriorData = { ...vehicle.exteriorData, image: f98ExteriorImages[vehicle.exteriorCode] || "" };
-      }
       return vehicle;
     }
 
