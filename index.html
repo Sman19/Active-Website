@@ -1969,12 +1969,12 @@
         <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html?model_code=3S73">Open</a></div>
       </div>
       <div class="series-row">
-        <div class="series-main">F97 X3M</div>
-        <div class="series-cell" data-label="Generation">F97</div>
-        <div class="series-cell" data-label="Body Style">X3M</div>
+        <div class="series-main">F97 X3 M / F98 X4 M</div>
+        <div class="series-cell" data-label="Generation">F97 / F98</div>
+        <div class="series-cell" data-label="Body Style">X3 M / X4 M</div>
         <div class="series-cell muted" data-label="Notes">ACTIVE</div>
         <div class="series-cell" data-label="Open">
-          <a class="open-link" href="F97%20X3M.html">Open</a>
+          <a class="open-link" href="f9x.html">Open</a>
         </div>
       </div>
     </section>
@@ -2539,7 +2539,10 @@
         summary["F82 M4 Special Editions"] = { total: gts.total + cs.total, years: {} };
       }
 
-      const order = ["F87 M2", "E82 1M", "E90 M3", "E92 M3", "F82 M4 Special Editions", "F97 X3M", "G80 M3"];
+      const f97 = summary["F97 X3M"] || {total:0, years:{}};
+      const f98 = summary["F98 X4M"] || {total:0, years:{}};
+      summary["F97 / F98"] = {total:f97.total + f98.total, years:{}};
+      const order = ["F87 M2", "E82 1M", "E90 M3", "E92 M3", "F82 M4 Special Editions", "F97 / F98", "G80 M3"];
       const grid = document.getElementById("archiveSeriesGrid");
       const total = document.getElementById("archiveSummaryTotal");
       const box = document.getElementById("archiveSummary");
@@ -2551,7 +2554,7 @@
         "E82 1M": "E821MCoupe.html",
         "E90 M3": "E90%20Sedan.html",
         "E92 M3": "E92%20Coupe.html",
-        "F97 X3M": "F97%20X3M.html",
+        "F97 X3M": "f9x.html",
         "F82 M4 GTS": "f8x.html",
         "F82 M4 CS": "f8x.html?model_code=3S73",
         "G80 M3": "G80_M3.html"
@@ -2620,6 +2623,13 @@
           </div>`;
         }
 
+        if (name === "F97 / F98") {
+          return `<div class="archive-series-card">
+            <div class="archive-series-head"><div class="archive-series-name">F97 X3 M / F98 X4 M</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
+            ${[{label:"F97 X3 M", data:f97},{label:"F98 X4 M", data:f98}].map(({label,data}) => `<div class="archive-era-box" style="margin-top:8px"><div class="archive-era-title">${label}</div><div class="archive-era-total">${data.total.toLocaleString()}</div></div><div class="archive-years" style="margin-top:8px">${Object.keys(data.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f9x.html?file=${encodeURIComponent(year + ' F97 X3M.csv')}"><strong>${escapeHtml(year)}</strong> · ${data.years[year].toLocaleString()}</a>`).join("")}</div>`).join("")}
+            <a class="archive-series-linkhint g80-open-link" href="f9x.html">VIEW F97 / F98 DATABASE →</a>
+          </div>`;
+        }
         if (name === "G80 M3") {
           item.total = g80BreakdownRows.reduce((sum,r) => sum+(Number(r.total)||0),0);
           item.years = {};
@@ -2735,11 +2745,6 @@
           const target = card.getAttribute("data-series-link");
           if (!target) return;
           const url = new URL(target, window.location.href);
-          // Opening the F97 X3M series defaults to the 2020 model year.
-          // Individual model-year chips continue to open their selected year.
-          if (target === "F97%20X3M.html") {
-            url.searchParams.set("file", "2020 F97 X3M.csv");
-          }
           window.location.href = url.toString();
         };
 
@@ -2821,6 +2826,7 @@
       else if (/E92|M3 Coupe/i.test(model)) series = "E92 M3";
       else if (/M4\s+GTS/i.test(model)) series = "F82 M4 GTS";
       else if (/M4\s+CS/i.test(model) || String(record.model_code || "").toUpperCase() === "3S73") series = "F82 M4 CS";
+      else if (/F98|X4\s?M/i.test(model) || /F98/i.test(sourceFromOriginal)) series = "F98 X4M";
       else if (/F97|X3\s?M/i.test(model)) series = "F97 X3M";
       else if (/F87|E82|E90|E92|F97/i.test(sourceFromOriginal)) {
         series = sourceFromOriginal.match(/F87/i) ? "F87 M2" :
@@ -2834,6 +2840,7 @@
         series === "E92 M3" ? `${year} E92 M3 Coupe.csv` :
         series === "F82 M4 GTS" ? `${year} F82 M4 GTS.csv` :
         series === "F82 M4 CS" ? `${year} F82 M4 CS.csv` :
+        series === "F98 X4M" ? `${year} F98 X4M.csv` :
         series === "F97 X3M" ? `${year} F97 X3M.csv` :
         sourceFromOriginal || `${year} ${model}`;
       const rawValues = Array.isArray(original.__values) ? original.__values : [];
@@ -2917,6 +2924,20 @@
           }));
           summary = summary.filter(r => r.series !== "F82 M4 CS").concat(csRows);
         } catch (e) { console.warn("M4 CS count unavailable", e); }
+        // Refresh both F9X chassis counts independently of the legacy summary RPC.
+        try {
+          const f9xRows = await Promise.all(["X3M", "X4M"].flatMap(model => [2020,2021,2022,2023,2024].map(async year => {
+            const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
+            url.searchParams.set("select", "id");
+            url.searchParams.set("model", `eq.${model}`);
+            url.searchParams.set("model_year", `eq.${year}`);
+            const response = await fetch(url, {method:"HEAD", headers:{apikey:SUPABASE_PUBLISHABLE_KEY, Prefer:"count=exact"}});
+            const count = response.headers.get("content-range")?.split("/").pop();
+            if (!response.ok || !/^\d+$/.test(count || "")) throw new Error("F9X count unavailable");
+            return {series:model === "X3M" ? "F97 X3M" : "F98 X4M", year, total:Number(count)};
+          })));
+          summary = summary.filter(r => !/F97|F98|X3\s?M|X4\s?M/i.test(r.series)).concat(f9xRows.filter(r=>r.total>0));
+        } catch(e) { console.warn("F9X counts unavailable", e); }
         archiveSummaryRows = summary;
         archiveTotal = summary.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
         if (!summary.some(r=>r.series === "G80 M3")) archiveTotal += g80BreakdownRows.reduce((n,r)=>n+(Number(r.total)||0),0);
