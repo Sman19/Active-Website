@@ -1147,12 +1147,13 @@
           <div class="sidebar-section">
             <label class="sidebar-label" for="dataset-select">Model Year</label>
             <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
-              <option value="ALL_YEARS">All Years (2020–2024)</option>
+              <option value="ALL_YEARS">All Years (2020–2025)</option>
               <option value="2020 F97 X3M.csv">2020</option>
               <option value="2021 F97 X3M.csv">2021</option>
               <option value="2022 F97 X3M.csv">2022</option>
               <option value="2023 F97 X3M.csv">2023</option>
               <option value="2024 F97 X3M.csv">2024</option>
+              <option value="2025 F98 X4M.csv">2025</option>
             </select>
           </div>
 
@@ -3522,7 +3523,8 @@
       "2021 F97 X3M.csv": 2021,
       "2022 F97 X3M.csv": 2022,
       "2023 F97 X3M.csv": 2023,
-      "2024 F97 X3M.csv": 2024
+      "2024 F97 X3M.csv": 2024,
+      "2025 F98 X4M.csv": 2025
     };
     const x3mYearCache = new Map();
     let x3mRequestId = 0;
@@ -3534,7 +3536,7 @@
         for (let offset = 0; ; offset += 1000) {
           const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
           url.searchParams.set("select", "*");
-          url.searchParams.set("model", "in.(X3M,X4M)");
+          url.searchParams.set("model", year === 2025 ? "eq.X4M" : "in.(X3M,X4M)");
           url.searchParams.set("model_year", `eq.${year}`);
           url.searchParams.set("order", "vin.asc");
           url.searchParams.set("limit", "1000");
@@ -3577,7 +3579,7 @@
 
     async function loadCSV() {
       const requestId = ++x3mRequestId;
-      currentCsvFile = getCsvFileFromUrl();
+      currentCsvFile = getCsvFileFromUrl().replace(/^(202[0-4]) F98 X4M\.csv$/, "$1 F97 X3M.csv").replace(/^2025 F97 X3M\.csv$/, "2025 F98 X4M.csv");
       if (currentCsvFile !== "ALL_YEARS" && !X3M_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
