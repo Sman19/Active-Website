@@ -1138,7 +1138,7 @@
 
           <div class="sidebar-section">
             <label class="sidebar-label" for="model-select">Model</label>
-            <select id="model-select" class="sidebar-select" onchange="applyFilters()">
+            <select id="model-select" class="sidebar-select" onchange="handleModelChange()">
               <option value="">All Models</option>
               <option value="F97">F97 X3 M</option>
               <option value="F98">F98 X4 M</option>
@@ -1559,7 +1559,13 @@
 
     function syncDatasetDropdown() {
       const select = document.getElementById("dataset-select");
-      if (select) select.value = currentCsvFile;
+      if (select) {
+        const model = document.getElementById("model-select").value;
+        const option = select.querySelector('option[value="2025 F98 X4M.csv"]');
+        option.hidden = option.disabled = model === "F97";
+        select.options[0].textContent = model === "F97" ? "All Years (2020–2024)" : "All Years (2020–2025)";
+        select.value = currentCsvFile;
+      }
 
       const packagesHeader = document.getElementById("packages-header");
       if (packagesHeader) {
@@ -1567,9 +1573,25 @@
       }
     }
 
+    function handleModelChange() {
+      const model = document.getElementById("model-select").value;
+      const url = new URL(window.location.href);
+      if (model) url.searchParams.set("chassis", model); else url.searchParams.delete("chassis");
+      if (model === "F97" && currentCsvFile === "2025 F98 X4M.csv") {
+        url.searchParams.set("file", "ALL_YEARS");
+        window.location.href = url.toString();
+        return;
+      }
+      history.replaceState(null, "", url.toString());
+      syncDatasetDropdown();
+      applyFilters();
+    }
+
     function handleDatasetChange(fileName) {
       const url = new URL(window.location.href);
       url.searchParams.set("file", fileName);
+      const model = document.getElementById("model-select").value;
+      if (model) url.searchParams.set("chassis", model); else url.searchParams.delete("chassis");
       window.location.href = url.toString();
     }
 
@@ -2441,6 +2463,7 @@
     }
 
     function applyFilters() {
+      syncDatasetDropdown();
       const filters = getActiveFilters();
       renderActiveFilterChips(filters);
 
@@ -3581,6 +3604,9 @@
       const requestId = ++x3mRequestId;
       currentCsvFile = getCsvFileFromUrl().replace(/^(202[0-4]) F98 X4M\.csv$/, "$1 F97 X3M.csv").replace(/^2025 F97 X3M\.csv$/, "2025 F98 X4M.csv");
       if (currentCsvFile !== "ALL_YEARS" && !X3M_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
+      const requestedModel = new URLSearchParams(location.search).get("chassis");
+      document.getElementById("model-select").value = ["F97", "F98"].includes(requestedModel) ? requestedModel : "";
+      if (requestedModel === "F97" && currentCsvFile === "2025 F98 X4M.csv") currentCsvFile = "ALL_YEARS";
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
       table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading F97 / F98 inventory from Supabase...</div></div>';
