@@ -1492,7 +1492,19 @@
 
     // Package descriptions/prices can be added as F97 data is verified.
     // Unknown codes are displayed exactly as they appear in the dataset.
-    const defaultPackages = {};
+    const defaultPackages = {
+      "7MA": "Competition Package", "ZDB": "Driving Assistance Plus",
+      "ZPX": "Executive Package", "7ME": "M Driver's Package",
+      "71C": "M Carbon Exterior Package", "1Y4": "21-inch Wheels",
+      "248": "Heated Steering Wheel", "4FH": "Ventilated Front Seats",
+      "712": "M Sport Seats"
+    };
+    // Preliminary 2021 US reference prices; verify against original pricing guides.
+    // Other years and markets intentionally have no price fallback.
+    const packagePricesByModelYear = {
+      F97: { 2021: { "7MA": 7000, ZDB: 1700, ZPX: 3900, "7ME": 2500, "71C": 3550, "1Y4": 1200, "248": 190, "4FH": 350, "712": 950 } },
+      F98: { 2021: { "7MA": 7000, ZDB: 1700, ZPX: 2500, "7ME": 2500, "71C": 4100, "1Y4": 1200, "248": 190, "4FH": 350, "712": 950 } }
+    };
     const baseMSRPByYear = {};
     const packagePrices2009 = {};
 
@@ -2085,19 +2097,22 @@
       return null;
     }
 
-    function getPackageDetail(code, vehicleYear = "") {
+    function getPackageDetail(code, vehicleYear = "", model = "", market = "", codes = []) {
       const normalizedCode = String(code || "").trim().toUpperCase();
-
-      return packageLookup[normalizedCode] ||
-        defaultPackages[normalizedCode] ||
-        normalizedCode;
+      const name = defaultPackages[normalizedCode] || packageLookup[normalizedCode] || normalizedCode;
+      const isUS = /^(US|USA|UNITED STATES)$/i.test(String(market).trim());
+      let price = isUS ? packagePricesByModelYear[model]?.[vehicleYear]?.[normalizedCode] : undefined;
+      if ((normalizedCode === "248" && codes.includes("ZPX")) ||
+          (normalizedCode === "712" && codes.includes("7MA"))) price = undefined;
+      // Combined package pricing can differ; do not quote a standalone price in that case.
+      if (model === "F97" && normalizedCode === "ZPX" && codes.includes("7ME")) price = undefined;
+      const label = name === normalizedCode ? normalizedCode : `${normalizedCode} - ${name}`;
+      return Number.isFinite(price) ? `${label} - ${price.toLocaleString("en-US", { style: "currency", currency: "USD" })}` : label;
     }
 
     function parsePackageCodes(value) {
-      return String(value || "")
-        .split(/[,\s]+/)
-        .map(v => v.trim())
-        .filter(Boolean);
+      const codes = [...new Set(String(value || "").split(/[,\s]+/).map(v => v.trim().toUpperCase()).filter(Boolean))];
+      return codes.includes("7MA") ? ["7MA", ...codes.filter(c => c !== "7MA")] : codes;
     }
 
     function getExteriorChartColor(code) {
@@ -2157,7 +2172,7 @@
 
       const packageCodesRaw = getField(row, ["Package Codes", "PACKAGE CODES", "PACKAGES", "Packages"]);
       const packageCodes = parsePackageCodes(packageCodesRaw);
-      const packageDetails = packageCodes.map(code => getPackageDetail(code, year));
+      const packageDetails = packageCodes.map(code => getPackageDetail(code, year, model, getField(row, ["national_market", "National Market", "Market"]), packageCodes));
 
       const exteriorData = getColorData(exteriorRaw, model);
       const interiorData = getInteriorData(interiorRaw);
@@ -3456,7 +3471,7 @@
               <span class="packages-short">${escapeHtml(packageDisplay)}</span>
               ${
                 packageDetails
-                  ? `<div class="tooltiptext tooltip-packages"><strong>Package Details:</strong><br>${packageDetails}</div>`
+                  ? `<div class="tooltiptext tooltip-packages"><strong>Package Details:</strong><br>${packageDetails}${String(vehicle.year) === "2021" && /^(US|USA|UNITED STATES)$/i.test(String(vehicle.csvRow.national_market || "").trim()) ? '<div style="font-size:11px;opacity:.85">Preliminary US reference pricing</div>' : ""}</div>`
                   : ""
               }
             </div>
@@ -3591,6 +3606,7 @@
         VIN: record.vin || original.VIN || "",
         YEAR: String(record.model_year || ""),
         MODEL: record.model === "X4M" ? "F98" : "F97",
+        national_market: record.national_market || "",
         MSRP: record.msrp ?? original.MSRP ?? "",
         "DEALER NAME": record.dealer_name || original["DEALER NAME"] || "",
         [commentsHeaderName]: record.comments ?? original[commentsHeaderName] ?? original.Notes ?? ""
