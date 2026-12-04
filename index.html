@@ -1974,7 +1974,7 @@
         <div class="series-cell" data-label="Body Style">X3 M / X4 M</div>
         <div class="series-cell muted" data-label="Notes">ACTIVE</div>
         <div class="series-cell" data-label="Open">
-          <a class="open-link" href="f9x.html">Open</a>
+          <a class="open-link" href="F9x.html">Open</a>
         </div>
       </div>
     </section>
@@ -2554,7 +2554,7 @@
         "E82 1M": "E821MCoupe.html",
         "E90 M3": "E90%20Sedan.html",
         "E92 M3": "E92%20Coupe.html",
-        "F97 X3M": "f9x.html",
+        "F97 X3M": "F9x.html",
         "F82 M4 GTS": "f8x.html",
         "F82 M4 CS": "f8x.html?model_code=3S73",
         "G80 M3": "G80_M3.html"
@@ -2626,8 +2626,8 @@
         if (name === "F97 / F98") {
           return `<div class="archive-series-card">
             <div class="archive-series-head"><div class="archive-series-name">F97 X3 M / F98 X4 M</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
-            ${[{label:"F97 X3 M", data:f97},{label:"F98 X4 M", data:f98}].map(({label,data}) => `<div class="archive-era-box" style="margin-top:8px"><div class="archive-era-title">${label}</div><div class="archive-era-total">${data.total.toLocaleString()}</div></div><div class="archive-years" style="margin-top:8px">${Object.keys(data.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f9x.html?file=${encodeURIComponent(year + ' F97 X3M.csv')}"><strong>${escapeHtml(year)}</strong> · ${data.years[year].toLocaleString()}</a>`).join("")}</div>`).join("")}
-            <a class="archive-series-linkhint g80-open-link" href="f9x.html">VIEW F97 / F98 DATABASE →</a>
+            ${[{label:"F97 X3 M", data:f97},{label:"F98 X4 M", data:f98}].map(({label,data}) => `<div class="archive-era-box" style="margin-top:8px"><div class="archive-era-title">${label}</div><div class="archive-era-total">${data.total.toLocaleString()}</div></div><div class="archive-years" style="margin-top:8px">${Object.keys(data.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="F9x.html?file=${encodeURIComponent(year + ' F97 X3M.csv')}"><strong>${escapeHtml(year)}</strong> · ${data.years[year].toLocaleString()}</a>`).join("")}</div>`).join("")}
+            <a class="archive-series-linkhint g80-open-link" href="F9x.html">VIEW F97 / F98 DATABASE →</a>
           </div>`;
         }
         if (name === "G80 M3") {
