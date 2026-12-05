@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>BMW M ARCHIV | 2016 F82 M4 GTS</title>
+  <title>F80 / F82 / F83 M Archiv</title>
 
   <link 
     id="favicon"
@@ -13,22 +13,18 @@
     href="https://raw.githubusercontent.com/Sman19/Functioning-Website/ac241a80e9369136c2629f014a56dfff7f28fa03/carbo-insta_1080x1080%20Favicon.png"
   />
 
-  <script async crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYm13bWFyY2hpdi5jb20k" src="https://clerk.bmwmarchiv.com/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
+  <script async crossorigin="anonymous" data-clerk-publishable-key="pk_live_Y2xlcmsuYm13bWFyY2hpdi5jb20k" src="https://clerk.bmwmarchiv.com/npm/@clerk/clerk-js@5/dist/clerk.browser.js"></script>
   <style>
-    html:not(.clerk-authenticated) .app-shell,
-    html:not(.clerk-authenticated) .selection-count,
-    html:not(.clerk-authenticated) .side-panel { visibility: hidden !important; }
-    #clerk-loading-screen { position: fixed; inset: 0; z-index: 99999; display: flex;
-      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: #fff; color: #1f2937; font-family: system-ui, -apple-system, sans-serif; }
-    #clerk-loading-screen .clerk-spinner { width: 48px; height: 48px; border-radius: 50%;
-      border: 4px solid #e5e7eb; border-top-color: #2563eb; animation: clerk-spin 0.85s linear infinite; }
-    #clerk-loading-screen .clerk-brand { font-size: 21px; font-weight: 700; letter-spacing: 0.09em; }
-    #clerk-loading-screen .clerk-loading-label { font-size: 13px; color: #6b7280; }
-    @keyframes clerk-spin { to { transform: rotate(360deg); } }
-    html.clerk-authenticated #clerk-loading-screen { display: none; }
-  </style>
-  <style>
+    html:not(.clerk-authorized) .app-shell,
+    html:not(.clerk-authorized) .selection-count,
+    html:not(.clerk-authorized) .side-panel { visibility: hidden; }
+    #archiv-auth-loader { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #11151d; color: #fff; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    #archiv-auth-loader .archiv-loader-content { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+    #archiv-auth-loader .archiv-loader-spinner { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,.18); border-top-color: #3b82f6; border-radius: 50%; animation: archiv-loader-spin .85s linear infinite; }
+    #archiv-auth-loader .archiv-loader-title { font-size: 23px; font-weight: 700; letter-spacing: .12em; }
+    #archiv-auth-loader .archiv-loader-caption { font-size: 14px; color: #aeb8c7; }
+    @keyframes archiv-loader-spin { to { transform: rotate(360deg); } }
+    html.clerk-authorized #archiv-auth-loader { display: none; }
     /* The entire footer row is clickable, not just a centered pill. */
     .vehicle-load-more-row {
       display: block;
@@ -174,6 +170,7 @@
 
     .top-nav .divider { opacity: 0.7; }
     .user-icon { font-size: 18px; }
+
     .user-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; display: none; flex-shrink: 0; border: 2px solid #bfc5ce; }
     .user-menu-dropdown { min-width: 300px !important; max-width: min(360px, calc(100vw - 24px)); padding: 12px !important; }
     .profile-action-btn { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: #1f2937; text-align: left; padding: 12px 10px; border-radius: 10px; cursor: pointer; font: inherit; }
@@ -419,7 +416,10 @@
     }
 
     .summary-checkbox { width: 16px; height: 16px; }
-    .summary-text { font-size: 18px; }
+    .summary-text { font-size: 16px; display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .chassis-counter + .chassis-counter { border-left: 1px solid #d1d5db; padding-left: 14px; }
+    .chassis-counter[hidden] { display: none; }
+    .chassis-counter { white-space: nowrap; }
 
     .active-filters-inline {
       display: flex;
@@ -594,7 +594,7 @@
     .header-year { width: 70px; }
     .header-vin { width: 200px; }
     .header-packages { width: 400px; }
-    .header-msrp { width: 155px; }
+    .header-msrp { width: 120px; }
     .header-dealer { width: 280px; }
     .header-comments { width: 260px; }
 
@@ -607,7 +607,7 @@
     .cell-year { width: 70px; }
     .cell-vin { width: 200px; }
     .cell-packages { width: 400px; }
-    .cell-msrp { width: 155px; }
+    .cell-msrp { width: 120px; }
     .cell-dealer { width: 280px; }
     .cell-comments { width: 260px; }
 
@@ -895,6 +895,20 @@
 
     .table-row:nth-child(even) { background: #eceff1; }
 
+    /* Prevent highlighting inventory text without disabling controls. */
+    #table-rows .table-row,
+    #table-rows .table-row .cell,
+    #table-rows .table-row .cell *:not(input):not(textarea) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #table-rows .comments-edit {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+
     .cell {
       padding: 0 4px;
       display: flex;
@@ -1060,6 +1074,7 @@
         max-width: calc(100vw - 260px);
       }
     }
+
     .dealer-ranking-card { padding: 14px 12px; }
     .top-dealers-list { display: flex; flex-direction: column; gap: 14px; }
     .dealer-rank-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: "rank name count" "rank bar bar"; column-gap: 8px; row-gap: 6px; align-items: center; }
@@ -1073,10 +1088,12 @@
 </head>
 
 <body>
-  <div id="clerk-loading-screen" role="status" aria-live="polite">
-    <div class="clerk-spinner" aria-hidden="true"></div>
-    <div class="clerk-brand">BMW M ARCHIV</div>
-    <div class="clerk-loading-label" id="clerk-loading-label">Loading...</div>
+  <div id="archiv-auth-loader" role="status" aria-live="polite">
+    <div class="archiv-loader-content">
+      <div class="archiv-loader-spinner" aria-hidden="true"></div>
+      <div class="archiv-loader-title">M ARCHIV</div>
+      <div class="archiv-loader-caption">Loading...</div>
+    </div>
   </div>
   <div class="app-shell">
     <header class="top-nav">
@@ -1084,9 +1101,9 @@
         <a class="top-nav-home" href="index.html">Home</a>
       </div>
       <div class="top-nav-center">
-        <span id="dataset-heading">2016 F82 M4 GTS</span>
+        <span>F8x M3 / M4</span>
         <span class="divider">|</span>
-        <span>U.S/Canada</span>
+        <span>North America</span>
       </div>
       <div class="top-nav-right">
         <div class="user-menu" id="user-menu">
@@ -1097,8 +1114,11 @@
           </button>
           <div class="user-menu-dropdown" id="user-menu-dropdown">
             <button class="profile-action-btn" type="button" onclick="openClerkProfile()"><span class="profile-action-icon">👤</span><span class="profile-action-text"><span class="profile-action-title">My Profile</span><span class="profile-action-sub">Manage your Clerk account</span></span></button>
+            <button class="profile-action-btn" type="button" onclick="openFeedback('issue')"><span class="profile-action-icon">⚑</span><span class="profile-action-text"><span class="profile-action-title">Report an Issue</span><span class="profile-action-sub">Report incorrect or missing information</span></span></button>
+            <button class="profile-action-btn" type="button" onclick="openFeedback('suggestion')"><span class="profile-action-icon">✦</span><span class="profile-action-text"><span class="profile-action-title">Suggest an Improvement</span><span class="profile-action-sub">Share an idea for M ARCHIV</span></span></button>
             <div class="user-menu-separator"></div>
-            <button class="instagram-menu-btn" type="button" onclick="logoutClerk()">Logout</button>
+            <button class="profile-action-btn" id="instagram-story-btn" type="button" onclick="downloadInstagramStory(event)"><span class="profile-action-icon">▣</span><span class="profile-action-text"><span class="profile-action-title">Instagram Story</span><span class="profile-action-sub">Download a story image</span></span></button>
+            <button class="profile-action-btn logout-action" type="button" onclick="logoutClerk()"><span class="profile-action-icon">↪</span><span class="profile-action-text"><span class="profile-action-title">Logout</span></span></button>
           </div>
         </div>
       </div>
@@ -1108,7 +1128,7 @@
       <div class="owner-pill"></div>
       <div class="owner-labels">
         <span class="owner-main">M ARCHIV</span>
-        <span class="owner-sub" id="dataset-inventory-heading">2016 M4 GTS Inventory</span>
+        <span class="owner-sub">F80 / F82 / F83 Inventory</span>
       </div>
     </div>
 
@@ -1120,11 +1140,25 @@
           <div class="sidebar-title">Filter Inventory</div>
 
           <div class="sidebar-section">
-            <label class="sidebar-label" for="dataset-select">Dataset</label>
-            <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
-              <option value="2016_M4_GTS">2016 F82 M4 GTS</option>
-              <option value="2019_2020_M4_CS">2019–2020 F82 M4 CS</option>
+            <label class="sidebar-label" for="model-select">Model</label>
+            <select id="model-select" class="sidebar-select" onchange="handleModelChange()">
+              <option value="">All Models</option>
+              <option value="F80">F80 M3</option>
+              <option value="F82">F82 M4</option>
+<option value="F83">F83 M4 Convertible</option>
             </select>
+          </div>
+          <div class="sidebar-section">
+            <label class="sidebar-label" for="dataset-select">Model Year</label>
+            <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
+              <option value="ALL_YEARS">All Years (2015–2020)</option>
+<option value="2015">2015</option>
+<option value="2016">2016</option>
+<option value="2017">2017</option>
+<option value="2018">2018</option>
+<option value="2019">2019</option>
+<option value="2020">2020</option>
+</select>
           </div>
 
           <div class="sidebar-section">
@@ -1154,14 +1188,6 @@
             </div>
           </div>
 
-          <div class="sidebar-section">
-            <label class="sidebar-label">Transmission Breakdown</label>
-            <div class="sidebar-chart-card">
-              <div class="sidebar-chart-wrap">
-                <canvas id="transmissionPieChart"></canvas>
-              </div>
-            </div>
-          </div>
         </div>
       </aside>
 
@@ -1169,8 +1195,10 @@
         <div class="summary-row">
           <div class="summary-left">
             <input type="checkbox" class="summary-checkbox" />
-            <span class="summary-text">
-              <span id="count">0</span> of <span id="total-count">0</span> Vehicle(s)
+            <span class="summary-text" aria-live="polite">
+              <span class="chassis-counter" id="counter-F80"><strong>F80 M3:</strong> <span id="count-F80">0</span> of <span id="total-F80">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-F82"><strong>F82 M4:</strong> <span id="count-F82">0</span> of <span id="total-F82">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-F83"><strong>F83 M4 Convertible:</strong> <span id="count-F83">0</span> of <span id="total-F83">0</span> Vehicle(s)</span>
             </span>
             <div id="active-filters" class="active-filters-inline"></div>
             <button class="column-reset-btn" type="button" onclick="resetColumnOrder()" title="Reset saved column order">Reset Columns</button>
@@ -1192,7 +1220,7 @@
               <div class="header-cell header-interior sortable-header" data-sort-field="interior" title="Click to sort A-Z / Z-A. Drag to move column.">Interior <span class="sort-indicator" data-sort-indicator="interior"></span></div>
               <div class="header-cell header-year" title="Drag to move column">Year</div>
               <div class="header-cell header-vin" title="Drag to move column">VIN</div>
-              <div class="header-cell header-packages" id="packages-header" title="Drag to move column">Packages / Factory Equipment</div>
+              <div class="header-cell header-packages" id="packages-header" title="Drag to move column">Packages</div>
               <div class="header-cell header-msrp sortable-header" data-sort-field="msrp" title="Click to sort High-Low / Low-High. Drag to move column.">MSRP <span class="sort-indicator" data-sort-indicator="msrp"></span></div>
               <div class="header-cell header-dealer" title="Drag to move column">Dealer Name</div>
               <div class="header-cell header-comments" title="Drag to move column">Comments</div>
@@ -1292,7 +1320,7 @@
     const colorLookup = {};
     const interiorLookup = {};
     const packageLookup = {};
-    let currentCsvFile = "2016_M4_GTS";
+    let currentCsvFile = "ALL_YEARS";
     let csvHeaders = [];
     let csvRowsByVin = new Map();
     let commentsHeaderName = "Notes";
@@ -1301,20 +1329,14 @@
     // GET = loads latest CSV from Google Sheets.
     // POST = saves admin comments back to Google Sheets.
     const GOOGLE_SHEET_CSV_URL = "https://script.google.com/macros/s/AKfycbwv0OPdwq6qDc4oYusUfSokS2aW0BOLktR2P01SCVq87y8mKIXwDUu2_l32-vpo-oLlEA/exec";
-    const ADMIN_CLERK_USER_IDS = new Set(["user_3KRENU1mgyhOwae7dQ0xkuhKerD"]);
-    const SUPABASE_URL = "https://qaikzwqdjdxkhhzscish.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vYctD5nCWCFg5l02VHg8uA_OFOLOlYH";
-    // Each model year is fetched only once per page visit; concurrent requests share a promise.
-    const yearDataCache = new Map();
-    let datasetRequestId = 0;
-    let visibleRowLimit = 100;
-    const ROW_PAGE_SIZE = 100;
+    const GITHUB_SAVE_WEBHOOK_URL = GOOGLE_SHEET_CSV_URL;
+    const COMMENTS_SAVE_TOKEN = "F80F8XCOMMENTS2026";
+    const ADMIN_USERS = ["admin"];
     let vehicles = [];
     let filteredVehicles = [];
     let selectedVehicles = new Set();
     let exteriorPieChart = null;
     let interiorPieChart = null;
-    let transmissionPieChart = null;
     let currentSort = { field: null, direction: null };
     let documentLimitReached = false;
     let lastDocumentLimitResult = null;
@@ -1351,40 +1373,14 @@
 
     let isColumnDragAction = false;
 
-    // Add future F80/F82/F83 datasets here, using exact Supabase model labels.
-    const DATASETS = {
-      "2016_M4_GTS": { model: "F82 M4 GTS", years: [2016], code: "4S93", title: "2016 F82 M4 GTS", chassis: "F82", label: "M4 GTS", transmission: "M DCT" },
-      "2019_2020_M4_CS": { model: "F82 M4 CS", years: [2019, 2020], code: "3S73", title: "2019–2020 F82 M4 CS", chassis: "F82", label: "M4 CS", transmission: "M DCT" }
-    };
-    const defaultColors = {
-      "300": { rgb: "244,244,236", name: "Alpine White"  , image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/6d23618675bf63b7f9ae5d492067fcb3837093d0/F82%20GTS%20Mineral%20White%20Metallic.png?raw=true" },
-      "475": { rgb: "32,33,36", name: "Black Sapphire Metallic"  , image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/6d23618675bf63b7f9ae5d492067fcb3837093d0/F82%20GTS%20Black%20Saphhire%20Metallic.png?raw=true" },
-      "B39": { rgb: "98,102,107", name: "Mineral Grey Metallic"  , image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/6d23618675bf63b7f9ae5d492067fcb3837093d0/F82%20GTS%20Mineral%20Grey.png?raw=true" },
-      "P6N": { rgb: "82, 94, 121", name: "Frozen Dark Grey", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/6d23618675bf63b7f9ae5d492067fcb3837093d0/F82%20GTS%20Frozen%20Grey%20Metallic.png?raw=true" }
-    };
-    // Frozen paint and upholstery codes should be confirmed from AIR records.
-    const defaultInteriors = {};
-    // M4 CS IMAGE CONFIGURATION — paste your GitHub raw image URLs here.
-    // RGB values are approximate display swatches, not factory paint samples.
-    const csColors = {
-      "B51": { rgb: "25,65,135", name: "San Marino Blue Metallic", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/813eb70a8dbf8559c2273cb495bd315e7df0e259/F82%20M4%20CS%20San%20Marino%20Blue.jpeg?raw=true" },
-      "300": { rgb: "244,244,236", name: "Alpine White III", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/813eb70a8dbf8559c2273cb495bd315e7df0e259/F82%20M4%20CS%20Alpine%20White.jpeg?raw=true" },
-      "C39": { rgb: "105,110,112", name: "Lime Rock Grey Metallic", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/6f2dbd7bab4ae200dbd54df32924ea788dbf0be7/F82%20m4%20CS%20Lime%20Rock%20Grey.png?raw=true" },
-      "475": { rgb: "32,33,36", name: "Black Sapphire Metallic", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/813eb70a8dbf8559c2273cb495bd315e7df0e259/F82%20M4%20CS%20Black%20Sapphire%20Metallic.jpeg?raw=true" },
-      "A75": { rgb: "155,28,37", name: "Melbourne Red Metallic", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/813eb70a8dbf8559c2273cb495bd315e7df0e259/F82%20M4%20CS%20Melborune%20Red.jpeg?raw=true" },
-      "P5Z": { rgb: "42,56,78", name: "Frozen Dark Blue II Metallic", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/813eb70a8dbf8559c2273cb495bd315e7df0e259/F82%20M4%20CS%20Frozen%20Dark%20Blue.jpeg?raw=true" }
-    };
-    const csInteriors = {
-      "GMAT": { description: "Anthracite Alcantara/Leather", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/ac4da489290884b24b54fd46aedc54862cc3b6ca/M4%20CS.png?raw=true" },
-      "LKSW": { description: "LKSW - Unknown Upholstery Code", image: "https://github.com/Sman19/F8x-Ext-Photos-380x260px/blob/ac4da489290884b24b54fd46aedc54862cc3b6ca/M4%20CS.png?raw=true" }
-    };
-    function activeColors() { return currentCsvFile === "2019_2020_M4_CS" ? csColors : defaultColors; }
-    function activeInteriors() { return currentCsvFile === "2019_2020_M4_CS" ? csInteriors : defaultInteriors; }
-    const defaultPackages = {
-      "838": "838 - Canadian specification",
-      "2MK": "2MK - M Double-Clutch Transmission",
-      "2NK": "2NK - M Carbon Ceramic Brakes"
-    };
+    // US BMW 2015/2016 pricing guides; later/special-edition colors are lookup-only.
+    const defaultColors = {"300": {"name": "Alpine White", "rgb": "244,244,236", "image": ""}, "475": {"name": "Black Sapphire Metallic", "rgb": "12,12,15", "image": ""}, "A29": {"name": "Silverstone Metallic", "rgb": "180,195,204", "image": ""}, "A96": {"name": "Mineral White Metallic", "rgb": "235,234,230", "image": ""}, "B39": {"name": "Mineral Grey Metallic", "rgb": "83,86,89", "image": ""}, "B50": {"name": "Sakhir Orange Metallic", "rgb": "190,65,35", "image": ""}, "B67": {"name": "Austin Yellow Metallic", "rgb": "190,170,55", "image": ""}, "B68": {"name": "Yas Marina Blue Metallic", "rgb": "105,166,207", "image": ""}, "S34": {"name": "IND. Azurite Black Metallic", "rgb": "22,30,49", "image": ""}, "X08": {"name": "IND. Champagne Quartz Metallic", "rgb": "155,143,125", "image": ""}, "X10": {"name": "IND. Tanzanite Blue Metallic", "rgb": "25,49,90", "image": ""}, "X12": {"name": "IND. Smoked Topaz Metallic", "rgb": "100,78,65", "image": ""}, "490": {"name": "IND. Special Order Paint", "rgb": "150,150,150", "image": ""}, "B51": {"name": "San Marino Blue Metallic", "rgb": "25,50,145", "image": ""}, "C39": {"name": "Lime Rock Grey Metallic", "rgb": "175,182,184", "image": ""}, "P5Z": {"name": "Frozen Dark Blue II Metallic", "rgb": "30,49,85", "image": ""}, "A75": {"name": "Melbourne Red Metallic", "rgb": "175,25,35", "image": ""}, "P6N": {"name": "Frozen Dark Grey Metallic", "rgb": "80,83,85", "image": ""}};
+    const f82ExteriorColors = {...defaultColors};
+    const defaultInteriors = {"CSAT": {"description": "Carbonstructure Anthracite/Black Cloth/Leather", "image": "", "color": "#343434"}, "LKA9": {"description": "Silverstone Extended Merino Leather", "image": "", "color": "#c8c8c8"}, "LKDA": {"description": "Sakhir Orange/Black Extended Merino Leather", "image": "", "color": "#b94d29"}, "LKJR": {"description": "Sonoma Beige Extended Merino Leather", "image": "", "color": "#bba58a"}, "LKSW": {"description": "Black Extended Merino Leather", "image": "", "color": "#252525"}, "X3A9": {"description": "Silverstone Full Merino Leather", "image": "", "color": "#c8c8c8"}, "X3DA": {"description": "Sakhir Orange/Black Full Merino Leather", "image": "", "color": "#b94d29"}, "X3JR": {"description": "Sonoma Beige Full Merino Leather", "image": "", "color": "#bba58a"}, "X3SW": {"description": "Black Full Merino Leather", "image": "", "color": "#252525"}};
+    const defaultPackages = {"ZCP": "Competition Package", "7MA": "Competition Package", "ZEC": "Executive Package", "ZDB": "Driver Assistance Plus", "ZLP": "Lighting Package", "2MK": "M Double-clutch Transmission", "2NK": "M Carbon Ceramic Brakes", "2VF": "Adaptive M Suspension", "2VY": "19-inch 437M Wheels", "2VZ": "19-inch Black 437M Wheels", "403": "Moonroof", "5DP": "Parking Assistant", "415": "Power Rear Sunshade", "688": "Harman Kardon Surround Sound", "6NS": "Enhanced USB and Bluetooth", "5DL": "Side and Top View Cameras", "6CP": "Apple CarPlay Compatibility", "7ME": "M Driver's Package"};
+    const packagePricesByModelYear = {"F80": {"2016": {"ZDB": 1700, "ZEC": 3500, "ZLP": 1900}, "2015": {"ZDB": 1900, "ZEC": 4300}}, "F82": {"2016": {"ZDB": 1700, "ZEC": 3200, "ZLP": 1900}, "2015": {"ZDB": 1900, "ZEC": 4000}}, "F83": {"2016": {"ZDB": 1700, "ZEC": 2800, "ZLP": 1900}}};
+    const baseMSRPByYear = {};
+    const packagePrices2009 = {};
 
     function normalize(text) {
       return (text || "").toLowerCase().trim();
@@ -1413,39 +1409,28 @@
     }
 
     function getCsvFileFromUrl() {
-      const params = new URLSearchParams(location.search);
-      const code = (params.get("model_code") || "").toUpperCase();
-      const match = Object.keys(DATASETS).find(key => DATASETS[key].code === code);
-      const key = params.get("dataset");
-      return match || (Object.hasOwn(DATASETS, key) ? key : "2016_M4_GTS");
-    }
-    function getYearsForDataset(dataset) {
-      return DATASETS[dataset] ? DATASETS[dataset].years : [];
-    }
-    function syncDatasetDropdown() {
-      document.getElementById("dataset-select").value = currentCsvFile;
-      const dataset = DATASETS[currentCsvFile];
-      document.getElementById("dataset-heading").textContent = dataset.title;
-      document.getElementById("dataset-inventory-heading").textContent = dataset.title + " Inventory";
-      document.title = "M ARCHIV | " + dataset.title;
-    }
-    async function handleDatasetChange(dataset) {
-      if (!Object.hasOwn(DATASETS, dataset)) return;
-      if (Array.from(document.querySelectorAll('.comments-edit')).some(el => el.value !== (el.dataset.originalComment || '')) && !confirm('Discard unsaved comments?')) { syncDatasetDropdown(); return; }
-      currentCsvFile = dataset;
-      const url = new URL(location.href);
-      url.searchParams.set('dataset', dataset);
-      url.searchParams.set('model_code', DATASETS[dataset].code);
-      url.searchParams.delete('year');
-      url.searchParams.delete('vin');
-      history.pushState({dataset}, '', url);
-      await loadCSV();
+      const params = new URLSearchParams(window.location.search);
+      return params.get("file") || "ALL_YEARS";
     }
 
-    window.addEventListener('popstate', () => {
-      currentCsvFile = getCsvFileFromUrl();
-      loadCSV();
-    });
+    function syncDatasetDropdown() {
+      document.getElementById("dataset-select").value = currentCsvFile;
+    }
+    function handleModelChange() {
+      const model = document.getElementById("model-select").value;
+      const url = new URL(location.href);
+      if (model) url.searchParams.set("chassis", model); else url.searchParams.delete("chassis");
+      history.replaceState(null, "", url.toString());
+      applyFilters();
+    }
+
+    function handleDatasetChange(fileName) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("file", fileName);
+      const model = document.getElementById("model-select").value;
+      if (model) url.searchParams.set("chassis", model); else url.searchParams.delete("chassis");
+      window.location.href = url.toString();
+    }
 
     function toggleSidebar() {
       const sidebar = document.getElementById("left-sidebar");
@@ -1498,7 +1483,7 @@
       const dropdown = document.getElementById("user-menu-dropdown");
       if (!window.html2canvas || !btn) return;
 
-      const originalHtml = btn.innerHTML;
+      const originalText = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Creating Story…";
       if (dropdown) dropdown.classList.remove("open");
@@ -1526,7 +1511,7 @@
         ctx.drawImage(canvas, x, y, drawW, drawH);
 
         const link = document.createElement("a");
-        link.download = `${DATASETS[currentCsvFile].label.replaceAll(" ", "-")}-Database-Instagram-Story.png`;
+        link.download = "F8X-Database-Instagram-Story.png";
         link.href = story.toDataURL("image/png");
         link.click();
       } catch (err) {
@@ -1534,7 +1519,7 @@
         alert("Could not create the Instagram Story image. Please try again.");
       } finally {
         btn.disabled = false;
-        btn.innerHTML = originalHtml;
+        btn.textContent = originalText;
       }
     }
 
@@ -1759,27 +1744,32 @@
     }
 
     function getCurrentLoginName() {
-      return window.Clerk?.user?.username || "";
+      const user = window.Clerk?.user;
+      return user?.username || user?.primaryEmailAddress?.emailAddress || "";
     }
 
     function isAdminUser() {
-      return ADMIN_CLERK_USER_IDS.has(window.Clerk?.user?.id || "");
+      // Read the authenticated Clerk account, never a label in the page.
+      const user = window.Clerk?.user;
+      if (!user) return false;
+      const username = String(user.username || "").trim().toLowerCase();
+      const role = String(user.publicMetadata?.role || "").trim().toLowerCase();
+      return ADMIN_USERS.some(name => name.trim().toLowerCase() === username) || role === "admin";
     }
 
     function updateAdminMode() {
       const admin = isAdminUser();
       document.body.classList.toggle("is-admin", admin);
-
       const adminTools = document.getElementById("admin-tools");
-      if (adminTools) {
-        adminTools.style.display = admin ? "flex" : "none";
-      }
-
+      if (adminTools) adminTools.style.display = admin ? "flex" : "none";
       document.querySelectorAll(".comments-edit").forEach(textarea => {
         textarea.readOnly = !admin;
+        textarea.disabled = false;
         textarea.classList.toggle("readonly", !admin);
-        textarea.title = admin ? "Edit comment" : "";
+        textarea.title = admin ? "Edit vehicle comment" : "Administrator only — sign in with the Clerk admin account";
+        textarea.setAttribute("aria-readonly", String(!admin));
       });
+      if (adminTools) adminTools.title = admin ? "Admin comments enabled" : "Admin comments unavailable for this Clerk account";
     }
 
     function getCommentsFromRow(row) {
@@ -1818,61 +1808,55 @@
       ].join("\n");
     }
 
+    // Saving requires a deployed Supabase Edge Function that validates Clerk identity
+    // server-side and authorizes the administrator. Never put a service-role key here.
+
+
     async function saveUpdatedCsvToGitHub() {
-      if (!isAdminUser() || !window.Clerk?.session) {
-        alert("Sign in with your Admin account to save comments.");
+      if (!isAdminUser()) {
+        alert("Only the administrator can save comments.");
+        return;
+      }
+      const edits = [...document.querySelectorAll(".comments-edit")]
+        .filter(el => el.value !== (el.dataset.originalComment || ""))
+        .map(el => ({ vin: el.dataset.vin, comment: el.value }));
+      if (!edits.length) {
+        alert("No comment changes to save.");
         return;
       }
       const button = document.querySelector(".admin-save-btn");
-      const originalText = button?.textContent || "Save Comments";
       try {
         if (button) { button.disabled = true; button.textContent = "Saving..."; }
-        // Only the visible, edited rows are submitted; other records are untouched.
-        const updates = Array.from(document.querySelectorAll(".comments-edit"))
-          .filter(el => (el.value || "") !== (el.dataset.originalComment || ""))
-          .map(el => ({ vin: el.dataset.vin, comment: el.value || "" }));
-        if (!updates.length) { alert("No comment changes to save."); return; }
-        const sessionToken = await window.Clerk.session.getToken();
-        if (!sessionToken) throw new Error("Clerk session expired. Please sign in again.");
-        let totalSaved = 0;
-        for (let i = 0; i < updates.length; i += 100) {
-        const batch = updates.slice(i, i + 100);
-        const response = await fetch(`${SUPABASE_URL}/functions/v1/save-vehicle-comments`, {
+        const clerkToken = await window.Clerk?.session?.getToken();
+        if (!clerkToken) throw new Error("Your Clerk session has expired. Sign in again.");
+        const response = await fetch(F8X_COMMENTS_FUNCTION, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${sessionToken}`,
+            "Authorization": `Bearer ${clerkToken}`,
             "apikey": SUPABASE_PUBLISHABLE_KEY
           },
-          body: JSON.stringify({ updates: batch })
+          body: JSON.stringify({ updates: edits })
         });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || result.success !== true) {
-          throw new Error(result.error || `Save failed (HTTP ${response.status})`);
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload.success === false) {
+          throw new Error(payload.error || `Comment save failed (HTTP ${response.status}). Check the Edge Function deployment and Clerk authorization.`);
         }
-        if (result.saved !== batch.length) {
-          throw new Error(`Server saved ${result.saved} of ${batch.length} comments. Reload to check before retrying.`);
+        if (payload.saved !== edits.length) {
+          throw new Error(`Server confirmed ${payload.saved ?? 0} of ${edits.length} updates. Refresh to verify before retrying.`);
         }
-        totalSaved += result.saved;
-        const changed = new Map(batch.map(item => [item.vin, item.comment]));
-        for (const [vin, comment] of changed) setCommentForVehicle(vin, comment);
-        for (const [year, task] of yearDataCache) {
-          task.then(records => records.forEach(record => {
-            if (changed.has(record.vin)) record.comments = changed.get(record.vin);
-          })).catch(() => {});
+        for (const el of document.querySelectorAll(".comments-edit")) {
+          el.dataset.originalComment = el.value;
         }
-        document.querySelectorAll(".comments-edit").forEach(el => {
-          if (changed.has(el.dataset.vin)) el.dataset.originalComment = changed.get(el.dataset.vin);
-        });
-        }
-        alert(`Saved ${totalSaved} comment(s) to Supabase.`);
+        alert(`Saved ${edits.length} comment(s) to Supabase.`);
       } catch (error) {
-        console.error("Supabase comments save failed", error);
-        alert("Save failed: " + (error?.message || String(error)));
+        console.error("Supabase comment save failed", error);
+        alert(error.message || "Unable to save comments.");
       } finally {
-        if (button) { button.disabled = false; button.textContent = originalText; }
+        if (button) { button.disabled = false; button.textContent = "Save Comments"; }
       }
     }
+
     function extractCode(value) {
       const raw = String(value || "").trim();
       if (!raw) return "";
@@ -1885,16 +1869,17 @@
       return raw;
     }
 
-    function getColorData(codeOrName) {
+    function getColorData(codeOrName, model = "F80") {
+      const colors = model === "F82" ? f82ExteriorColors : defaultColors;
       const raw = String(codeOrName || "").trim();
       const code = extractCode(raw);
 
-      if (activeColors()[code]) return activeColors()[code];
+      if (colors[code]) return colors[code];
 
-      const byName = Object.values(activeColors()).find(c => normalize(c.name) === normalize(raw));
+      const byName = Object.values(colors).find(c => normalize(c.name) === normalize(raw));
       if (byName) return byName;
 
-      const byCombinedName = Object.values(activeColors()).find(c => normalize(raw).includes(normalize(c.name)));
+      const byCombinedName = Object.values(colors).find(c => normalize(raw).includes(normalize(c.name)));
       if (byCombinedName) return byCombinedName;
 
       return null;
@@ -1902,48 +1887,66 @@
 
     function getInteriorData(codeOrName) {
       const raw = String(codeOrName || "").trim();
+      if (!raw) return null;
 
-      if (currentCsvFile === "2016_M4_GTS") {
-        return {
-          description: raw || "Black Alcantara",
-          image: "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/a4b908a7dcf2b8d5ab812b13b1b42580ed628d86/M4%20GTS%20interior.png"
-        };
+      const upperRaw = raw.toUpperCase();
+      const extractedCode = String(extractCode(raw) || "").trim().toUpperCase();
+
+      // Exact code at the beginning of a "CODE - Description" value.
+      if (defaultInteriors[extractedCode]) {
+        return defaultInteriors[extractedCode];
       }
-      const code = extractCode(raw);
 
-      if (activeInteriors()[code]) return activeInteriors()[code];
+      // Also detect a known upholstery code anywhere in the CSV value.
+      const matchedCode = Object.keys(defaultInteriors).find(code => {
+        const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`, "i").test(upperRaw);
+      });
 
-      const byDescription = Object.values(activeInteriors()).find(i => normalize(i.description) === normalize(raw));
+      if (matchedCode) {
+        return defaultInteriors[matchedCode];
+      }
+
+      // Exact description match.
+      const byDescription = Object.values(defaultInteriors).find(
+        interior => normalize(interior.description) === normalize(raw)
+      );
       if (byDescription) return byDescription;
 
-      const byCombinedDescription = Object.values(activeInteriors()).find(i => normalize(raw).includes(normalize(i.description)));
+      // Description contained within a longer CSV value.
+      const byCombinedDescription = Object.values(defaultInteriors).find(
+        interior => normalize(raw).includes(normalize(interior.description))
+      );
       if (byCombinedDescription) return byCombinedDescription;
 
       return null;
     }
 
-    function getPackageDetail(code, vehicleYear) {
-      const key = String(code || "").trim().toUpperCase().replace(/^0(?=[0-9A-Z]{3}$)/, "");
-      return defaultPackages[key] || key;
+    function getPackageDetail(code, vehicleYear = "", model = "", market = "", codes = []) {
+      const normalizedCode = String(code || "").trim().toUpperCase();
+      const name = defaultPackages[normalizedCode] || packageLookup[normalizedCode] || normalizedCode;
+      const isUS = /^(US|USA|UNITED STATES)$/i.test(String(market).trim());
+      let price = isUS ? packagePricesByModelYear[model]?.[vehicleYear]?.[normalizedCode] : undefined;
+
+      const label = name === normalizedCode ? normalizedCode : `${normalizedCode} - ${name}`;
+      return Number.isFinite(price) ? `${label} - ${price.toLocaleString("en-US", { style: "currency", currency: "USD" })}` : label;
     }
 
     function parsePackageCodes(value) {
-      return String(value || "")
-        .split(/[,\s]+/)
-        .map(v => v.trim())
-        .filter(Boolean);
+      const codes = [...new Set(String(value || "").split(/[,\s]+/).map(v => v.trim().toUpperCase()).filter(Boolean))];
+      return codes.sort((a,b) => Number(["ZCP","7MA"].includes(b))-Number(["ZCP","7MA"].includes(a)));
     }
 
     function getExteriorChartColor(code) {
       const cleanCode = String(code || "").trim().toUpperCase();
-      const colorData = activeColors()[cleanCode];
+      const colorData = filteredVehicles.find(v => v.exteriorCode === cleanCode && v.exteriorData?.rgb)?.exteriorData || f82ExteriorColors[cleanCode] || defaultColors[cleanCode];
       if (!colorData || !colorData.rgb) return "rgb(180, 180, 180)";
       return `rgb(${colorData.rgb})`;
     }
 
     function buildVehicle(row) {
-      // Use named columns first, then fall back to the legacy sheet positions.
-      // This prevents a malformed/hidden header from blanking the exterior.
+      // Use named columns first, then fall back to the known F80 CSV positions.
+      // This prevents a malformed/hidden header from blanking the 2009 exterior.
       const originalValues = Array.isArray(row.__originalValues) ? row.__originalValues : [];
 
       const exteriorRaw =
@@ -1987,13 +1990,13 @@
       const vspec = getField(row, ["V-SPEC", "VSPEC", "VSpec"]);
       const sticker = getField(row, ["STICKER", "Monroney", "Window Sticker"]);
       const invoice = getField(row, ["INVOICE", "Invoice"]);
-      const model = getField(row, ["MODEL", "Model"]) || DATASETS[currentCsvFile].label;
+      const model = getField(row, ["MODEL", "Model", "Development code", "DEVELOPMENT CODE"]) || "F80";
 
       const packageCodesRaw = getField(row, ["Package Codes", "PACKAGE CODES", "PACKAGES", "Packages"]);
       const packageCodes = parsePackageCodes(packageCodesRaw);
-      const packageDetails = packageCodes.map(code => getPackageDetail(code, year));
+      const packageDetails = packageCodes.map(code => getPackageDetail(code, year, model, getField(row, ["national_market", "National Market", "Market"]), packageCodes));
 
-      const exteriorData = getColorData(exteriorRaw);
+      const exteriorData = getColorData(exteriorRaw, model);
       const interiorData = getInteriorData(interiorRaw);
 
       return {
@@ -2023,15 +2026,9 @@
     function getVehicleFieldText(vehicle, field) {
       switch (field) {
         case "model":
-          return vehicle.model || "";
-        case "exterior": {
-          // Search both the Supabase paint value/code and the resolved color name.
-          // Some records store only a paint code (e.g. 448 = Laguna Seca Blue).
-          const color = vehicle.exteriorData || getColorData(vehicle.exteriorCode || vehicle.exterior) || {};
-          return [vehicle.exterior, vehicle.exteriorCode, color.name]
-            .filter(Boolean)
-            .join(" ");
-        }
+          return ({F80:"F80 M3",F82:"F82 M4",F83:"F83 M4 Convertible"}[vehicle.model] || vehicle.model);
+        case "exterior":
+          return `${vehicle.exterior || ""} ${vehicle.exteriorCode || ""}`;
         case "interior":
           return `${vehicle.interior || ""} ${vehicle.interiorCode || ""} ${vehicle.interiorData.description || ""}`;
         case "year":
@@ -2115,6 +2112,8 @@
 
     function getActiveFilters() {
       const filters = {};
+      const chassis = document.getElementById("model-select")?.value;
+      if (chassis) filters.chassis = chassis;
       document.querySelectorAll(".filter-input").forEach(input => {
         const value = input.value.trim();
         if (value) filters[input.dataset.field] = value;
@@ -2123,6 +2122,7 @@
     }
 
     function removeFilter(field) {
+      if (field === "chassis") document.getElementById("model-select").value = "";
       const input = document.querySelector(`.filter-input[data-field="${field}"]`);
       if (input) input.value = "";
       applyFilters();
@@ -2151,6 +2151,7 @@
     }
 
     function clearAllFilters() {
+      document.getElementById("model-select").value = "";
       document.querySelectorAll(".filter-input").forEach(input => {
         input.value = "";
       });
@@ -2299,11 +2300,16 @@
     }
 
     function applyFilters() {
+      syncDatasetDropdown();
       const filters = getActiveFilters();
       renderActiveFilterChips(filters);
 
       filteredVehicles = vehicles.filter(vehicle => {
         for (const field in filters) {
+          if (field === "chassis") {
+            if (vehicle.model !== filters[field]) return false;
+            continue;
+          }
           if (field === "packages") {
             if (!matchesPackageFilter(vehicle, filters[field])) return false;
             continue;
@@ -2322,9 +2328,13 @@
       }
 
       filteredVehicles = applyCurrentSort(filteredVehicles);
+      visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
 
-      document.getElementById("count").textContent = filteredVehicles.length;
-      visibleRowLimit = ROW_PAGE_SIZE;
+      for (const chassis of ["F80", "F82", "F83"]) {
+        document.getElementById(`counter-${chassis}`).hidden = Boolean(filters.chassis && filters.chassis !== chassis);
+        document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => v.model === chassis).length.toLocaleString("en-US");
+        document.getElementById(`count-${chassis}`).textContent = filteredVehicles.filter(v => v.model === chassis).length.toLocaleString("en-US");
+      }
       renderTable(filteredVehicles);
       updateSelectionCount();
       updateCharts();
@@ -2338,7 +2348,7 @@
       const dealerCounts = {};
       filteredVehicles.forEach(vehicle => {
         const dealer = String(vehicle.dealer || "").trim();
-        if (!dealer || ["-", "unknown", "no information"].includes(dealer.toLowerCase())) return;
+        if (!dealer || dealer === "-" || dealer.toLowerCase() === "unknown") return;
         dealerCounts[dealer] = (dealerCounts[dealer] || 0) + 1;
       });
 
@@ -2365,14 +2375,8 @@
     }
 
     function updateCharts() {
-      updateTopDealers();
       const exteriorCounts = {};
       const interiorCounts = {};
-      const transmissionCounts = {
-        "2MK (DCT)": 0,
-        "6 Speed Manual": 0
-      };
-
       filteredVehicles.forEach(vehicle => {
         const exteriorCode = String(vehicle.exteriorCode || "Unknown").trim().toUpperCase();
         const interiorCode = vehicle.interiorCode || "Unknown";
@@ -2380,12 +2384,6 @@
         exteriorCounts[exteriorCode] = (exteriorCounts[exteriorCode] || 0) + 1;
         interiorCounts[interiorCode] = (interiorCounts[interiorCode] || 0) + 1;
 
-        const hasDct = DATASETS[currentCsvFile].transmission === "M DCT" || (vehicle.packageCodes || []).some(code => /^(0?2MK)$/.test(String(code).trim().toUpperCase()));
-        if (hasDct) {
-          transmissionCounts["2MK (DCT)"] += 1;
-        } else {
-          transmissionCounts["6 Speed Manual"] += 1;
-        }
       });
 
       const exteriorLabels = Object.keys(exteriorCounts);
@@ -2394,16 +2392,12 @@
       const interiorLabels = Object.keys(interiorCounts);
       const interiorData = Object.values(interiorCounts);
 
-      const transmissionLabels = Object.keys(transmissionCounts);
-      const transmissionData = Object.values(transmissionCounts);
 
       const exteriorCanvas = document.getElementById("exteriorPieChart");
       const interiorCanvas = document.getElementById("interiorPieChart");
-      const transmissionCanvas = document.getElementById("transmissionPieChart");
 
       if (exteriorPieChart) exteriorPieChart.destroy();
       if (interiorPieChart) interiorPieChart.destroy();
-      if (transmissionPieChart) transmissionPieChart.destroy();
 
       const exteriorColors = exteriorLabels.length
         ? exteriorLabels.map(code => getExteriorChartColor(code))
@@ -2419,8 +2413,6 @@
             return palette[i % palette.length];
           })
         : ["rgb(180,180,180)"];
-
-      const transmissionColors = ["#2563eb", "#6b7280"];
 
       exteriorPieChart = new Chart(exteriorCanvas, {
         type: "pie",
@@ -2541,63 +2533,7 @@
         plugins: [ChartDataLabels]
       });
 
-      transmissionPieChart = new Chart(transmissionCanvas, {
-        type: "pie",
-        data: {
-          labels: transmissionLabels,
-          datasets: [{
-            data: transmissionData,
-            backgroundColor: transmissionColors,
-            borderColor: "#ffffff",
-            borderWidth: 2
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: "bottom",
-              labels: {
-                boxWidth: 16,
-                boxHeight: 16,
-                padding: 12,
-                generateLabels(chart) {
-                  const labels = chart.data.labels || [];
-                  const dataset = chart.data.datasets[0];
-                  const total = (dataset.data || []).reduce((sum, value) => sum + value, 0);
-
-                  return labels.map((label, i) => {
-                    const value = dataset.data[i] || 0;
-                    const percent = total ? ((value / total) * 100).toFixed(1) : "0.0";
-
-                    return {
-                      text: `${percent}%  ${label}`,
-                      fillStyle: dataset.backgroundColor[i],
-                      strokeStyle: dataset.backgroundColor[i],
-                      lineWidth: 1,
-                      hidden: !chart.getDataVisibility(i),
-                      index: i
-                    };
-                  });
-                }
-              }
-            },
-            datalabels: {
-              color: "#ffffff",
-              font: {
-                weight: "700",
-                size: 10
-              },
-              formatter(value, context) {
-                const label = context.chart.data.labels[context.dataIndex];
-                return value > 0 ? label : "";
-              }
-            }
-          }
-        },
-        plugins: [ChartDataLabels]
-      });
+      updateTopDealers();
     }
 
     function setupFilterInputs() {
@@ -2727,7 +2663,7 @@
       const vehicleName = document.getElementById("panel-vehicle-name");
       const vehicleInfoEl = document.getElementById("panel-vehicle-info");
 
-      vehicleName.textContent = `${DATASETS[currentCsvFile].chassis} ${DATASETS[currentCsvFile].label}`;
+      vehicleName.textContent = ({F80:"F80 M3",F82:"F82 M4",F83:"F83 M4 Convertible"}[vehicleInfo.model] || vehicleInfo.model);
       vehicleInfoEl.textContent = `${formatVin(vehicleInfo.vin) || "Unknown VIN"}`;
       updateSidePanelMenuAvailability(vehicleInfo);
       panel.classList.add("open");
@@ -2743,8 +2679,8 @@
       window.open(vehicle.details, "_blank", "noopener,noreferrer");
     }
 
-    // F8X document generation stays blank/inactive until the F8X configurator is ready.
-    // When ready: set CONFIGURATOR_ACTIVE to true and add the F8X configurator URL below.
+    // F80 document generation stays blank/inactive until the F80 configurator is ready.
+    // When ready: set CONFIGURATOR_ACTIVE to true and add the F80 configurator URL below.
     const CONFIGURATOR_ACTIVE = false;
     const CONFIGURATOR_URL = "";
 
@@ -2754,7 +2690,7 @@
     const PDF_ALERT_TO_EMAIL = "carboicreations@outlook.com";
 
     function getAuthProUsername() {
-      return window.Clerk?.user?.username || window.Clerk?.user?.primaryEmailAddress?.emailAddress || "Member";
+      return getCurrentLoginName() || "Member";
     }
 
     function getAuthProEmail() {
@@ -2827,7 +2763,7 @@
         ? result.message
         : "You have reached the 5 document request limit in the last 24 hours. Please try again later.";
 
-      alert(`${message}\n\nThanks for helping protect the F8X Database.`);
+      alert(`${message}\n\nThanks for helping protect the BMW F80 / F82 / F83 M Database.`);
     }
 
     async function checkDocumentLimit(documentType, vehicle) {
@@ -2842,7 +2778,7 @@
           username: getAuthProUsername(),
           documentType: documentType,
           vin: vehicle && vehicle.vin ? vehicle.vin : "",
-          source: "F8X Database",
+          source: "F80 / F82 / F83 M Database",
           timestamp: new Date().toISOString()
         })
       });
@@ -3080,7 +3016,7 @@
       const data = event.data || {};
 
 
-      if (data.type === "e90-pdf-data-url") {
+      if (data.type === "f8x-pdf-data-url") {
         sendPdfPullAlert("BMW Spec Sheet PDF", getSelectedVehicle());
         const a = document.createElement("a");
         a.href = data.dataUrl;
@@ -3092,9 +3028,9 @@
         removeExistingGeneratorFrame();
       }
 
-      if (data.type === "e90-window-sticker-html") {
+      if (data.type === "f8x-window-sticker-html") {
         sendPdfPullAlert("Window Sticker", getSelectedVehicle());
-        const popup = window.__e90StickerPopup;
+        const popup = window.__f8xStickerPopup;
         if (popup && !popup.closed) {
           popup.document.open();
           popup.document.write(data.html || "");
@@ -3110,11 +3046,11 @@
             alert("Window sticker generated, but popup was blocked. Please allow popups for this site.");
           }
         }
-        window.__e90StickerPopup = null;
+        window.__f8xStickerPopup = null;
         removeExistingGeneratorFrame();
       }
 
-      if (data.type === "e90-document-ready" || data.type === "e90-document-error") {
+      if (data.type === "f8x-document-ready" || data.type === "f8x-document-error") {
         removeExistingGeneratorFrame();
       }
     });
@@ -3156,29 +3092,29 @@
       }
 
       showDocumentLimitNotice("Window Sticker", async () => {
-        window.__e90StickerPopup = window.open("", "_blank");
-        writeToPopup(window.__e90StickerPopup, "Checking Request", "Verifying your daily document limit...");
+        window.__f8xStickerPopup = window.open("", "_blank");
+        writeToPopup(window.__f8xStickerPopup, "Checking Request", "Verifying your daily document limit...");
 
         try {
           const result = await checkDocumentLimit("Window Sticker", vehicle);
           if (!result.allowed) {
-            if (window.__e90StickerPopup && !window.__e90StickerPopup.closed) {
-              window.__e90StickerPopup.close();
+            if (window.__f8xStickerPopup && !window.__f8xStickerPopup.closed) {
+              window.__f8xStickerPopup.close();
             }
-            window.__e90StickerPopup = null;
+            window.__f8xStickerPopup = null;
             showDocumentLimitBlocked(result);
             return;
           }
 
           showDocumentRemainingToast(result, "Window Sticker");
-          writeToPopup(window.__e90StickerPopup, "Generating Window Sticker", "Loading final document...");
-          runConfiguratorInBackground("sticker", window.__e90StickerPopup);
+          writeToPopup(window.__f8xStickerPopup, "Generating Window Sticker", "Loading final document...");
+          runConfiguratorInBackground("sticker", window.__f8xStickerPopup);
         } catch (error) {
           console.error(error);
-          if (window.__e90StickerPopup && !window.__e90StickerPopup.closed) {
-            window.__e90StickerPopup.close();
+          if (window.__f8xStickerPopup && !window.__f8xStickerPopup.closed) {
+            window.__f8xStickerPopup.close();
           }
-          window.__e90StickerPopup = null;
+          window.__f8xStickerPopup = null;
           alert("Document request could not be verified. Please try again.");
         }
       });
@@ -3230,7 +3166,7 @@
 
     function makeSafePdfFilename(vehicle, fallbackName) {
       const vin = String(vehicle && vehicle.vin ? vehicle.vin : "").replace(/[^a-z0-9]/gi, "");
-      return `${vin || "F82-M4-GTS"}-${fallbackName}.pdf`;
+      return `${vin || "F8x"}-${fallbackName}.pdf`;
     }
 
     async function downloadPdfDirectly(urlValue, filename) {
@@ -3279,11 +3215,14 @@
       window.open(vehicle.invoice, "_blank", "noopener,noreferrer");
     }
 
+    let visibleVehicleLimit = 100;
+    const VEHICLE_DISPLAY_BATCH = 100;
+
     function renderTable(rowsToRender) {
       const table = document.getElementById("table-rows");
       table.innerHTML = "";
 
-      rowsToRender.slice(0, visibleRowLimit).forEach((vehicle, index) => {
+      rowsToRender.slice(0, visibleVehicleLimit).forEach((vehicle, index) => {
         const row = document.createElement("div");
         row.className = "table-row";
         const isSelected = selectedVehicles.has(vehicle.vin);
@@ -3296,7 +3235,7 @@
           ? vehicle.packageDetails.map(item => escapeHtml(item)).join("<br>")
           : "";
 
-        const modelCode = DATASETS[currentCsvFile].chassis;
+        const modelCode = escapeHtml(vehicle.model);
 
         row.innerHTML = `
           <div class="cell cell-checkbox">
@@ -3358,7 +3297,7 @@
               <span class="packages-short">${escapeHtml(packageDisplay)}</span>
               ${
                 packageDetails
-                  ? `<div class="tooltiptext tooltip-packages"><strong>Package Details:</strong><br>${packageDetails}</div>`
+                  ? `<div class="tooltiptext tooltip-packages"><strong>Package Details:</strong><br>${packageDetails}${["2015","2016"].includes(String(vehicle.year)) && /^(US|USA|UNITED STATES)$/i.test(String(vehicle.csvRow.national_market || "").trim()) ? '<div style="font-size:11px;opacity:.85">US model-year reference pricing</div>' : ""}</div>`
                   : ""
               }
             </div>
@@ -3396,12 +3335,12 @@
       // Display rows in batches so the browser does not create thousands of
       // image, tooltip, and textarea elements before showing the first results.
       // Filtering, sorting and charts still operate on the COMPLETE dataset.
-      if (rowsToRender.length > visibleRowLimit) {
+      if (rowsToRender.length > visibleVehicleLimit) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "vehicle-load-more-row";
-        const nextCount = Math.min(ROW_PAGE_SIZE, rowsToRender.length - visibleRowLimit);
-        const displayedCount = Math.min(visibleRowLimit, rowsToRender.length);
+        const nextCount = Math.min(VEHICLE_DISPLAY_BATCH, rowsToRender.length - visibleVehicleLimit);
+        const displayedCount = Math.min(visibleVehicleLimit, rowsToRender.length);
         button.setAttribute("aria-label", `Show next ${nextCount} vehicles. ${displayedCount} of ${rowsToRender.length} displayed.`);
         const heading = document.createElement("span");
         heading.className = "load-more-heading";
@@ -3410,7 +3349,7 @@
         tickers.className = "load-more-tickers";
         tickers.setAttribute("aria-hidden", "true");
         const tickerMessages = [
-          "BMW M ARCHIV",
+          "M ARCHIV",
           `${displayedCount.toLocaleString()} OF ${rowsToRender.length.toLocaleString()} DISPLAYED`,
           "CLICK ANYWHERE TO LOAD MORE"
         ];
@@ -3427,7 +3366,7 @@
         button.addEventListener("click", () => {
           // Preserve the reader's position while adding the next batch.
           const previousScrollY = window.scrollY;
-          visibleRowLimit += ROW_PAGE_SIZE;
+          visibleVehicleLimit += VEHICLE_DISPLAY_BATCH;
           renderTable(rowsToRender);
           window.scrollTo({ top: previousScrollY, behavior: "instant" });
         });
@@ -3439,127 +3378,127 @@
       applyColumnOrder();
     }
 
+    // Uses the same Supabase REST connection and pagination as the working F87 M2 page.
+    const SUPABASE_URL = "https://qaikzwqdjdxkhhzscish.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vYctD5nCWCFg5l02VHg8uA_OFOLOlYH";
+    const F8X_COMMENTS_FUNCTION = `${SUPABASE_URL}/functions/v1/save-vehicle-comments`;
+    const F8X_YEAR_FILES = {"2015": 2015, "2016": 2016, "2017": 2017, "2018": 2018, "2019": 2019, "2020": 2020};
+    const f8xYearCache = new Map();
+    let f8xRequestId = 0;
+
     async function fetchF8XYear(year) {
-      const dataset = DATASETS[currentCsvFile];
-      const cacheKey = `${dataset.model}:${year}`;
-      if (yearDataCache.has(cacheKey)) return yearDataCache.get(cacheKey);
-      const task = (async () => {
-        const records = [];
-        const pageSize = 1000;
-        for (let offset = 0; ; offset += pageSize) {
-          const query = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
-          query.searchParams.set('select', 'vin,model,model_year,exterior_color,interior_color,package_codes,msrp,national_market,dealer_name,comments,original_csv_data');
-          query.searchParams.set('model_code', `eq.${dataset.code}`);
-          query.searchParams.set('model_year', `eq.${year}`);
-          query.searchParams.set('order', 'id.asc');
-          query.searchParams.set('limit', String(pageSize));
-          query.searchParams.set('offset', String(offset));
-          const response = await fetch(query.toString(), {
-            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: 'application/json' }
-          });
-          if (!response.ok) throw new Error(`Supabase request failed (${response.status}): ${await response.text()}`);
-          const page = await response.json();
-          records.push(...page);
-          if (page.length < pageSize) break;
+      if (f8xYearCache.has(year)) return f8xYearCache.get(year);
+      const promise = (async () => {
+        const all = [];
+        for (let offset = 0; ; offset += 1000) {
+          const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
+          url.searchParams.set("select", "*");
+          url.searchParams.set("or", "(model.in.(F80,F82,F83,F80 M3,F82 M4,F83 M4,M3,M4,M4 GTS,M4 CS,F82 M4 GTS,F82 M4 CS),model_code.in.(3C93,8M93,3R93,4Y93,3U93,4Z93,4S93,3S73))");
+          url.searchParams.set("model_year", `eq.${year}`);
+          url.searchParams.set("order", "vin.asc");
+          url.searchParams.set("limit", "1000");
+          url.searchParams.set("offset", String(offset));
+          const response = await fetch(url, { headers: {
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            Accept: "application/json"
+          }});
+          if (!response.ok) throw new Error(`Supabase ${year}: ${response.status} ${await response.text()}`);
+          const batch = await response.json();
+          all.push(...batch);
+          if (batch.length < 1000) break;
         }
-        return records;
+        return all;
       })();
-      yearDataCache.set(cacheKey, task);
-      task.catch(() => { if (yearDataCache.get(cacheKey) === task) yearDataCache.delete(cacheKey); });
-      return task;
+      f8xYearCache.set(year, promise);
+      promise.catch(() => { if (f8xYearCache.get(year) === promise) f8xYearCache.delete(year); });
+      return promise;
+    }
+
+    function resolveF8xChassis(record) {
+      const code = String(record.model_code || "").toUpperCase();
+      const model = String(record.model || "").toUpperCase();
+      if (["3C93","8M93"].includes(code) || model.includes("F80") || model === "M3") return "F80";
+      if (["3U93","4Z93"].includes(code) || model.includes("F83") || model.includes("CONVERTIBLE")) return "F83";
+      if (["3R93","4Y93","4S93","3S73"].includes(code) || model.includes("F82") || model.includes("M4")) return "F82";
+      return "";
+    }
+    function supabaseF8XToVehicle(record) {
+      const original = record.original_csv_data && typeof record.original_csv_data === "object" && !Array.isArray(record.original_csv_data)
+        ? record.original_csv_data : {};
+      const row = {
+        ...original,
+        EXTERIOR: record.exterior_color || original.EXTERIOR || "",
+        INTERIOR: record.interior_color || original.INTERIOR || "",
+        "Package Codes": record.package_codes || original["Package Codes"] || original.PACKAGES || "",
+        VIN: record.vin || original.VIN || "",
+        YEAR: String(record.model_year || ""),
+        MODEL: resolveF8xChassis(record),
+        national_market: record.national_market || "",
+        MSRP: record.msrp ?? original.MSRP ?? "",
+        "DEALER NAME": record.dealer_name || original["DEALER NAME"] || "",
+        [commentsHeaderName]: record.comments ?? original[commentsHeaderName] ?? original.Notes ?? ""
+      };
+      const vehicle = buildVehicle(row);
+      vehicle.sourceSheet = `${record.model_year} ${vehicle.model} ${record.model}`;
+      return vehicle;
     }
 
     async function loadCSV() {
-      const requestId = ++datasetRequestId;
+      const requestId = ++f8xRequestId;
+      currentCsvFile = getCsvFileFromUrl();
+      if (currentCsvFile !== "ALL_YEARS" && !F8X_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
+      const requestedModel = new URLSearchParams(location.search).get("chassis");
+      document.getElementById("model-select").value = ["F80", "F82", "F83"].includes(requestedModel) ? requestedModel : "";
       syncDatasetDropdown();
-      const years = getYearsForDataset(currentCsvFile);
+      const table = document.getElementById("table-rows");
+      table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading F80 / F82 / F83 inventory from Supabase...</div></div>';
       try {
-        if (!years.length) throw new Error('Unknown F8X dataset');
-        document.getElementById('table-rows').innerHTML =
-          '<div class="loading"><div class="loading-spinner"></div><div>Loading vehicle data...</div></div>';
-        // Fetch years concurrently, reuse cached promises, and ignore stale selections.
-        const batches = await Promise.all(years.map(fetchF8XYear));
-        if (requestId !== datasetRequestId) return;
-        const records = batches.flat();
-        commentsHeaderName = "Notes";
-        const seenVins = new Set();
-        vehicles = records.map(record => {
-          const raw = record.original_csv_data && typeof record.original_csv_data === "object"
-            ? { ...record.original_csv_data } : {};
-          raw.VIN = record.vin || raw.VIN || "";
-          raw.YEAR = String(record.model_year || raw.YEAR || "");
-          raw.MODEL = raw.MODEL || DATASETS[currentCsvFile].label;
-          raw.EXTERIOR = record.exterior_color || raw.EXTERIOR || "";
-          raw.INTERIOR = record.interior_color || raw.INTERIOR || "";
-          raw["Package Codes"] = record.package_codes || raw["Package Codes"] || "";
-          const isCanadian = ["CA", "CAN", "CANADA"].includes(String(record.national_market || "").trim().toUpperCase()) ||
-            parsePackageCodes(raw["Package Codes"]).some(code => /^0?838$/.test(String(code).trim()));
-          raw.MSRP = record.msrp == null ? "" :
-            `$${Number(record.msrp).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${isCanadian ? " CAD" : ""}`;
-          raw["DEALER NAME"] = record.dealer_name || raw["DEALER NAME"] || "";
-          raw[commentsHeaderName] = record.comments ?? "";
-          const vehicle = buildVehicle(raw);
-          vehicle.vin = String(record.vin || "").trim().toUpperCase();
-          return vehicle;
-        }).filter(vehicle => {
-          if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vehicle.vin) || seenVins.has(vehicle.vin)) return false;
-          seenVins.add(vehicle.vin);
-          return true;
-        });
+        const year = F8X_YEAR_FILES[currentCsvFile];
+        const rows = currentCsvFile === "ALL_YEARS"
+          ? (await Promise.all(Object.values(F8X_YEAR_FILES).map(fetchF8XYear))).flat()
+          : await fetchF8XYear(year);
+        if (requestId !== f8xRequestId) return;
+        vehicles = rows.filter(r => resolveF8xChassis(r)).map(supabaseF8XToVehicle);
         filteredVehicles = applyCurrentSort([...vehicles]);
-        visibleRowLimit = ROW_PAGE_SIZE;
+        visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
         selectedVehicles.clear();
-        document.getElementById("total-count").textContent = vehicles.length;
-        document.getElementById("count").textContent = vehicles.length;
-        closeSidePanel();
-        const params = new URLSearchParams(location.search);
-        document.querySelectorAll('.filter-input').forEach(input => {
-          input.value = input.dataset.field === 'year' ? (params.get('year') || '') : input.dataset.field === 'vin' ? (params.get('vin') || '') : '';
-        });
         applyFilters();
-        console.info(`Supabase loaded ${vehicles.length} F8X vehicles (${years.join(", ")})`);
       } catch (err) {
-        if (requestId !== datasetRequestId) return;
-        console.error("Supabase F8X load failed:", err);
-        document.getElementById("table-rows").innerHTML =
-          `<div style="padding:40px;color:#b91c1c"><h3>Unable to load F8X vehicles</h3><p>${escapeHtml(err.message)}</p></div>`;
+        if (requestId !== f8xRequestId) return;
+        console.error("F8X Supabase load failed:", err);
+        table.innerHTML = `<div class="loading"><h3>Unable to load F80 / F82 / F83 data</h3><p>${escapeHtml(err.message)}</p></div>`;
       }
     }
 
-    async function initializeClerkProtection() {
-      const loginUrl = "https://www.bmwmarchiv.com/index.html";
-      const label = document.getElementById("clerk-loading-label");
+    async function initializeClerkPage() {
       try {
-        // The Clerk SDK is async, so it may not be available at DOMContentLoaded.
-        const deadline = Date.now() + 15000;
-        while (!window.Clerk && Date.now() < deadline) {
+        // Clerk's browser script is asynchronous; wait for it before loading member data.
+        for (let attempt = 0; attempt < 100 && !window.Clerk; attempt++) {
           await new Promise(resolve => setTimeout(resolve, 100));
         }
-        if (!window.Clerk) throw new Error("Clerk SDK did not load");
+        if (!window.Clerk) throw new Error("Clerk did not load");
         await window.Clerk.load();
         if (!window.Clerk.user) {
-          window.location.replace(loginUrl + "?redirect_url=" + encodeURIComponent(window.location.href));
+          window.location.replace("index.html?redirect_url=" + encodeURIComponent(window.location.href));
           return;
         }
+        document.documentElement.classList.add("clerk-authorized");
         updateAuthUser();
         updateAdminMode();
-        document.documentElement.classList.add("clerk-authenticated");
+        console.info("F8X comments access:", isAdminUser() ? "admin editing enabled" : "read-only Clerk account", "Clerk username:", window.Clerk.user?.username || "(not set)");
         setupFilterInputs();
         setupSortableHeaders();
         setupColumnDragAndDrop();
-        currentCsvFile = getCsvFileFromUrl();
         loadCSV();
       } catch (error) {
         console.error("Clerk authentication failed:", error);
-        // An SDK/network failure is not proof the member is signed out.
-        if (label) label.innerHTML = 'Unable to verify your login. <a href="' + loginUrl + '">Go to login</a>';
-        const spinner = document.querySelector("#clerk-loading-screen .clerk-spinner");
-        if (spinner) spinner.style.display = "none";
+        const loader = document.getElementById("archiv-auth-loader");
+        if (loader) loader.innerHTML = '<div class="archiv-loader-content"><div class="archiv-loader-title">M ARCHIV</div><p class="archiv-loader-caption">Unable to load. Please refresh or <a href="index.html" style="color:#93c5fd">sign in</a>.</p></div>';
       }
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-      initializeClerkProtection();
+      initializeClerkPage();
     });
 
   </script>
