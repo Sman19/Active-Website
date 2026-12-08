@@ -2626,7 +2626,7 @@
         if (name === "F97 / F98") {
           return `<div class="archive-series-card">
             <div class="archive-series-head"><div class="archive-series-name">F97 X3 M / F98 X4 M</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
-            ${[{label:"F97 X3 M", data:f97},{label:"F98 X4 M", data:f98}].map(({label,data}) => `<div class="archive-era-box" style="margin-top:8px"><div class="archive-era-title">${label}</div><div class="archive-era-total">${data.total.toLocaleString()}</div></div><div class="archive-years" style="margin-top:8px">${Object.keys(data.years).filter(year => label.startsWith("F98") || Number(year) <= 2024).sort().map(year => `<a class="archive-year-chip g80-era-link" href="F9x.html?chassis=${label.slice(0,3)}&amp;file=${encodeURIComponent(year + (String(year) === '2025' ? ' F98 X4M.csv' : ' F97 X3M.csv'))}"><strong>${escapeHtml(year)}</strong> · ${data.years[year].toLocaleString()}</a>`).join("")}</div>`).join("")}
+            ${[{label:"F97 X3 M", data:f97},{label:"F98 X4 M", data:f98}].map(({label,data}) => `<div class="archive-era-box" style="margin-top:8px"><div class="archive-era-title">${label}</div><div class="archive-era-total">${data.total.toLocaleString()}</div></div><div class="archive-years" style="margin-top:8px">${Object.keys(data.years).filter(year => label.startsWith("F98") || Number(year) <= 2024).sort().map(year => `<a class="archive-year-chip g80-era-link" href="F9x.html?chassis=${label.slice(0,3)}&amp;file=${encodeURIComponent(year + (label.startsWith("F98") ? ' F98 X4M.csv' : ' F97 X3M.csv'))}"><strong>${escapeHtml(year)}</strong> · ${data.years[year].toLocaleString()}</a>`).join("")}</div>`).join("")}
             <a class="archive-series-linkhint g80-open-link" href="F9x.html">VIEW F97 / F98 DATABASE →</a>
           </div>`;
         }
@@ -2929,7 +2929,11 @@
           const f9xRows = await Promise.all(["X3M", "X4M"].flatMap(model => (model === "X4M" ? [2020,2021,2022,2023,2024,2025] : [2020,2021,2022,2023,2024]).map(async year => {
             const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
             url.searchParams.set("select", "id");
-            url.searchParams.set("model", `eq.${model}`);
+            if (model === "X4M") {
+              url.searchParams.set("model_code", "in.(UJ03,23EC)");
+            } else {
+              url.searchParams.set("model", `eq.${model}`);
+            }
             url.searchParams.set("model_year", `eq.${year}`);
             const response = await fetch(url, {method:"HEAD", headers:{apikey:SUPABASE_PUBLISHABLE_KEY, Prefer:"count=exact"}});
             const count = response.headers.get("content-range")?.split("/").pop();
