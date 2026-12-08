@@ -2218,7 +2218,7 @@
         case "model":
           return vehicle.model === "F98" ? "F98 X4 M X4M" : "F97 X3 M X3M";
         case "exterior":
-          return `${vehicle.exterior || ""} ${vehicle.exteriorCode || ""}`;
+          return `${vehicle.exterior || ""} ${vehicle.exteriorCode || ""} ${vehicle.exteriorData?.name || ""} ${getExteriorChartCategory(vehicle) === "BMW Individual" ? "IND. BMW Individual" : ""}`;
         case "interior":
           return `${vehicle.interior || ""} ${vehicle.interiorCode || ""} ${vehicle.interiorData.description || ""}`;
         case "year":
@@ -3590,7 +3590,7 @@
         for (let offset = 0; ; offset += 1000) {
           const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
           url.searchParams.set("select", "*");
-          url.searchParams.set("model", year === 2025 ? "eq.X4M" : "in.(X3M,X4M)");
+          url.searchParams.set("or", "(model.in.(X3M,X4M,"F98 X4 M LCI"),model_code.in.(UJ03,23EC))");
           url.searchParams.set("model_year", `eq.${year}`);
           url.searchParams.set("order", "vin.asc");
           url.searchParams.set("limit", "1000");
@@ -3621,7 +3621,7 @@
         "Package Codes": record.package_codes || original["Package Codes"] || original.PACKAGES || "",
         VIN: record.vin || original.VIN || "",
         YEAR: String(record.model_year || ""),
-        MODEL: record.model === "X4M" ? "F98" : "F97",
+        MODEL: /^(UJ03|23EC)$/i.test(record.model_code || "") || /F98|X4\s*M/i.test(record.model || "") ? "F98" : "F97",
         national_market: record.national_market || "",
         MSRP: record.msrp ?? original.MSRP ?? "",
         "DEALER NAME": record.dealer_name || original["DEALER NAME"] || "",
