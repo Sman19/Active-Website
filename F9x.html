@@ -3590,7 +3590,7 @@
         for (let offset = 0; ; offset += 1000) {
           const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
           url.searchParams.set("select", "*");
-          url.searchParams.set("or", "(model.in.(X3M,X4M,"F98 X4 M LCI"),model_code.in.(UJ03,23EC))");
+          url.searchParams.set("or", "(model.in.(X3M,X4M),model_code.in.(UJ03,23EC))");
           url.searchParams.set("model_year", `eq.${year}`);
           url.searchParams.set("order", "vin.asc");
           url.searchParams.set("limit", "1000");
