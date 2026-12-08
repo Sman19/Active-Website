@@ -2119,7 +2119,15 @@
       return codes.includes("7MA") ? ["7MA", ...codes.filter(c => c !== "7MA")] : codes;
     }
 
+    function getExteriorChartCategory(vehicle) {
+      const code = String(vehicle.exteriorCode || "Unknown").trim().toUpperCase();
+      const names = [vehicle.exteriorData?.name, vehicle.exterior];
+      return names.some(name => /\b(?:IND\.|INDIVIDUAL\b)/i.test(String(name || "")))
+        ? "BMW Individual" : code;
+    }
+
     function getExteriorChartColor(code) {
+      if (code === "BMW Individual") return "#8b5cf6";
       const cleanCode = String(code || "").trim().toUpperCase();
       const colorData = filteredVehicles.find(v => v.exteriorCode === cleanCode && v.exteriorData?.rgb)?.exteriorData || f98ExteriorColors[cleanCode] || defaultColors[cleanCode];
       if (!colorData || !colorData.rgb) return "rgb(180, 180, 180)";
@@ -2560,7 +2568,7 @@
       const exteriorCounts = {};
       const interiorCounts = {};
       filteredVehicles.forEach(vehicle => {
-        const exteriorCode = String(vehicle.exteriorCode || "Unknown").trim().toUpperCase();
+        const exteriorCode = getExteriorChartCategory(vehicle);
         const interiorCode = vehicle.interiorCode || "Unknown";
 
         exteriorCounts[exteriorCode] = (exteriorCounts[exteriorCode] || 0) + 1;
@@ -2649,7 +2657,7 @@
               },
               formatter(value, context) {
                 const label = context.chart.data.labels[context.dataIndex];
-                return value > 0 ? label : "";
+                return value > 0 ? (label === "BMW Individual" ? "IND." : label) : "";
               }
             }
           }
