@@ -1400,7 +1400,8 @@
     "475": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Black%20Saphhire%20Metallic.png",
     "P6N": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Frozen%20Grey%20Metallic.png",
     "B39": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Mineral%20Grey.png",
-    "A96": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Mineral%20White%20Metallic.png"
+    "A96": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Mineral%20White%20Metallic.png",
+    "300": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Mineral%20White%20Metallic.png"
   }
 };
 
@@ -3487,6 +3488,12 @@
       const editionImage = editionImages && (editionImages[paintCode] || editionImages[matchingPaint]);
       if (vehicle.model === "F82" && editionImage) vehicle.exteriorData = {...vehicle.exteriorData, image: editionImage};
 
+      if (vehicle.model === "F82" && editionImages) {
+        const interiorImage = editionImages === f82EditionImages["4S93"]
+          ? "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/M4%20GTS%20interior.png"
+          : "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/M4%20CS.png";
+        vehicle.interiorData = {...vehicle.interiorData, image: interiorImage};
+      }
       vehicle.sourceSheet = `${record.model_year} ${vehicle.model} ${record.model}`;
       return vehicle;
     }
