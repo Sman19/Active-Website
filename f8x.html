@@ -1387,6 +1387,23 @@
     // US BMW 2015/2016 pricing guides; later/special-edition colors are lookup-only.
     const defaultColors = {"300": {"name": "Alpine White", "rgb": "244,244,236", "image": ""}, "475": {"name": "Black Sapphire Metallic", "rgb": "12,12,15", "image": ""}, "A29": {"name": "Silverstone Metallic", "rgb": "180,195,204", "image": ""}, "A96": {"name": "Mineral White Metallic", "rgb": "235,234,230", "image": ""}, "B39": {"name": "Mineral Grey Metallic", "rgb": "83,86,89", "image": ""}, "B50": {"name": "Sakhir Orange Metallic", "rgb": "190,65,35", "image": ""}, "B67": {"name": "Austin Yellow Metallic", "rgb": "190,170,55", "image": ""}, "B68": {"name": "Yas Marina Blue Metallic", "rgb": "105,166,207", "image": ""}, "S34": {"name": "IND. Azurite Black Metallic", "rgb": "22,30,49", "image": ""}, "X08": {"name": "IND. Champagne Quartz Metallic", "rgb": "155,143,125", "image": ""}, "X10": {"name": "IND. Tanzanite Blue Metallic", "rgb": "25,49,90", "image": ""}, "X12": {"name": "IND. Smoked Topaz Metallic", "rgb": "100,78,65", "image": ""}, "490": {"name": "IND. Special Order Paint", "rgb": "150,150,150", "image": ""}, "B51": {"name": "San Marino Blue Metallic", "rgb": "25,50,145", "image": ""}, "C39": {"name": "Lime Rock Grey Metallic", "rgb": "175,182,184", "image": ""}, "P5Z": {"name": "Frozen Dark Blue II Metallic", "rgb": "30,49,85", "image": ""}, "A75": {"name": "Melbourne Red Metallic", "rgb": "175,25,35", "image": ""}, "P6N": {"name": "Frozen Dark Grey Metallic", "rgb": "80,83,85", "image": ""}};
     const f82ExteriorColors = {...defaultColors};
+    const f82EditionImages = {
+  "3S73": {
+    "300": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20M4%20CS%20Alpine%20White.jpeg",
+    "475": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20M4%20CS%20Black%20Sapphire%20Metallic.jpeg",
+    "P5Z": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20M4%20CS%20Frozen%20Dark%20Blue.jpeg",
+    "A75": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20M4%20CS%20Melborune%20Red.jpeg",
+    "B51": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20M4%20CS%20San%20Marino%20Blue.jpeg",
+    "C39": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20m4%20CS%20Lime%20Rock%20Grey.png"
+  },
+  "4S93": {
+    "475": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Black%20Saphhire%20Metallic.png",
+    "P6N": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Frozen%20Grey%20Metallic.png",
+    "B39": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Mineral%20Grey.png",
+    "A96": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/F82%20GTS%20Mineral%20White%20Metallic.png"
+  }
+};
+
     const defaultInteriors = {"CSAT": {"description": "Carbonstructure Anthracite/Black Cloth/Leather", "image": "", "color": "#343434"}, "LKA9": {"description": "Silverstone Extended Merino Leather", "image": "", "color": "#c8c8c8"}, "LKDA": {"description": "Sakhir Orange/Black Extended Merino Leather", "image": "", "color": "#b94d29"}, "LKJR": {"description": "Sonoma Beige Extended Merino Leather", "image": "", "color": "#bba58a"}, "LKSW": {"description": "Black Extended Merino Leather", "image": "", "color": "#252525"}, "X3A9": {"description": "Silverstone Full Merino Leather", "image": "", "color": "#c8c8c8"}, "X3DA": {"description": "Sakhir Orange/Black Full Merino Leather", "image": "", "color": "#b94d29"}, "X3JR": {"description": "Sonoma Beige Full Merino Leather", "image": "", "color": "#bba58a"}, "X3SW": {"description": "Black Full Merino Leather", "image": "", "color": "#252525"}};
     const defaultPackages = {"ZCP": "Competition Package", "7MA": "Competition Package", "ZEC": "Executive Package", "ZDB": "Driver Assistance Plus", "ZLP": "Lighting Package", "2MK": "M Double-clutch Transmission", "2NK": "M Carbon Ceramic Brakes", "2VF": "Adaptive M Suspension", "2VY": "19-inch 437M Wheels", "2VZ": "19-inch Black 437M Wheels", "403": "Moonroof", "5DP": "Parking Assistant", "415": "Power Rear Sunshade", "688": "Harman Kardon Surround Sound", "6NS": "Enhanced USB and Bluetooth", "5DL": "Side and Top View Cameras", "6CP": "Apple CarPlay Compatibility", "7ME": "M Driver's Package"};
     const packagePricesByModelYear = {"F80": {"2016": {"ZDB": 1700, "ZEC": 3500, "ZLP": 1900}, "2015": {"ZDB": 1900, "ZEC": 4300}}, "F82": {"2016": {"ZDB": 1700, "ZEC": 3200, "ZLP": 1900}, "2015": {"ZDB": 1900, "ZEC": 4000}}, "F83": {"2016": {"ZDB": 1700, "ZEC": 2800, "ZLP": 1900}}};
@@ -3462,6 +3479,14 @@
         [commentsHeaderName]: record.comments ?? original[commentsHeaderName] ?? original.Notes ?? ""
       };
       const vehicle = buildVehicle(row);
+      const editionCode = String(record.model_code || "").trim().toUpperCase();
+      const editionName = String(record.model || "").toUpperCase();
+      const editionImages = f82EditionImages[editionCode] || (editionName.includes("GTS") ? f82EditionImages["4S93"] : /\bCS\b/.test(editionName) ? f82EditionImages["3S73"] : null);
+      const paintCode = String(record.paint_code || vehicle.exteriorCode || "").trim().toUpperCase();
+      const matchingPaint = Object.keys(defaultColors).find(code => defaultColors[code].name === vehicle.exteriorData.name);
+      const editionImage = editionImages && (editionImages[paintCode] || editionImages[matchingPaint]);
+      if (vehicle.model === "F82" && editionImage) vehicle.exteriorData = {...vehicle.exteriorData, image: editionImage};
+
       vehicle.sourceSheet = `${record.model_year} ${vehicle.model} ${record.model}`;
       return vehicle;
     }
