@@ -502,6 +502,14 @@
       min-height: 80px;
     }
 
+    .side-panel-menu-item.carfax-tile { background: #173b68; font: inherit; }
+    .side-panel-menu-item.carfax-tile.is-disabled { background: #6b7280; }
+    .side-panel-menu-item.carfax-tile:hover:not(.is-disabled) { background: #102c50; }
+    .carfax-tile .carfax-wordmark { display: flex; gap: 2px; margin-bottom: 8px; }
+    .carfax-wordmark span { background: #111; color: #fff; border: 1px solid #fff; border-radius: 2px; padding: 2px 4px; font-size: 14px; font-weight: 800; }
+    .carfax-tile:focus-visible { outline: 3px solid white; outline-offset: -4px; }
+    .side-panel-menu-item.carfax-tile:disabled { background: #6b7280; cursor: not-allowed; opacity: .75; }
+
     .side-panel-menu-item:nth-child(2n) { border-right: none; }
     .side-panel-menu-item:hover { background: #b91c1c; }
     .side-panel-menu-icon { margin-bottom: 8px; font-size: 18px; }
@@ -973,6 +981,10 @@
           <span class="side-panel-menu-icon">📄</span>
           <span class="side-panel-menu-text">Invoice</span>
         </div>
+        <button type="button" class="side-panel-menu-item carfax-tile" id="menu-carfax" onclick="handleCarfaxClick()" aria-label="Open CARFAX vehicle history in a new tab" disabled>
+          <span class="carfax-wordmark" aria-hidden="true"><span>C</span><span>A</span><span>R</span><span>F</span><span>A</span><span>X</span></span>
+          <span class="side-panel-menu-text">Vehicle History ↗</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1847,6 +1859,7 @@
       title.textContent = "1 Selected";
       name.textContent = `${vehicle.year} ${vehicle.model} ${vehicle.exteriorCode || ""}`.trim();
       info.textContent = `${vehicle.vin} • ${vehicle.exteriorName} • ${vehicle.interiorName}`;
+      document.getElementById("menu-carfax").disabled = !/^[A-HJ-NPR-Z0-9]{17}$/.test(String(vehicle.vin || "").trim().toUpperCase());
       panel.classList.add("open");
     }
 
@@ -1877,6 +1890,15 @@
       const vehicle = getSingleSelectedVehicle();
       if (!vehicle) return;
       alert(`Sticker link not set for ${vehicle.vin}`);
+    }
+
+    function handleCarfaxClick() {
+      const vehicle = getSingleSelectedVehicle();
+      const vin = String(vehicle && vehicle.vin || "").trim().toUpperCase();
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return;
+      const url = new URL("https://www.carfax.com/vehicle-history-reports/");
+      url.searchParams.set("vin", vin);
+      window.open(url.toString(), "_blank", "noopener,noreferrer");
     }
 
     function handleInvoiceClick() {
