@@ -1771,6 +1771,23 @@
 @media(max-width:900px){.christmas .topbar-drive-lane .topbar-drive-car.x3m-drive{width:110px;height:46px;bottom:2px;}}
 @media(prefers-reduced-motion:reduce){.christmas .topbar-drive-lane .topbar-drive-car.x3m-drive{display:none;animation:none;}}
 </style>
+<style id="archiv-random-race">
+/* All cars share a 24-second clock, with independent launch and finish times. */
+.christmas .topbar-drive-lane .topbar-drive-car {
+  animation: archivRandomRace 24s linear infinite !important;
+  animation-timing-function: linear(0 0%, 0 var(--race-start, 0%), 1 var(--race-finish, 85%), 1 100%) !important;
+  transform: translateX(-240px);
+}
+.christmas:hover .topbar-drive-lane .topbar-drive-car,
+.christmas:focus-within .topbar-drive-lane .topbar-drive-car { animation-play-state: paused !important; }
+@keyframes archivRandomRace {
+  from { transform: translateX(-240px); }
+  to { transform: translateX(calc(100vw + 240px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas .topbar-drive-lane .topbar-drive-car { animation: none !important; }
+}
+</style>
 </head>
 <body>
 <div id="feedbackOverlay" hidden role="presentation"><div class="feedback-card" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle"><form id="feedbackForm"><h2 id="feedbackTitle">Report an Issue</h2><p id="feedbackDescription">Report errors or missing data</p><label for="feedbackVin">VIN (optional)</label><input id="feedbackVin" maxlength="17" placeholder="Full VIN or last 7 digits"><label for="feedbackMessage">Description</label><textarea id="feedbackMessage" maxlength="3000" required minlength="10" placeholder="Describe the issue or your suggestion..."></textarea><div id="feedbackStatus" role="status" aria-live="polite"></div><div class="feedback-actions"><button type="button" id="feedbackCancel">Cancel</button><button type="submit" id="feedbackSubmit">Submit</button></div></form></div></div>
@@ -3852,6 +3869,41 @@ const token=await clerk.session.getToken();if(!token)throw Error('Could not get 
 const response=await fetch('https://qaikzwqdjdxkhhzscish.supabase.co/functions/v1/dynamic-worker',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({type:kind,vin:document.getElementById('feedbackVin').value.trim(),message:document.getElementById('feedbackMessage').value.trim(),page_url:location.href})});
 const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error||'Unable to submit. Please try again.');status.textContent='Thank you! Your submission has been received.';form.reset();setTimeout(close,1800);
 }catch(err){status.textContent=err.message||'Unable to submit.';}finally{submit.disabled=false;}});
+})();
+</script>
+<script id="archiv-random-race-controller">
+(() => {
+  const cars = Array.from(document.querySelectorAll('.christmas .topbar-drive-lane .topbar-drive-car'));
+  if (cars.length !== 4) return;
+  let previousWinner, previousStarter;
+  function shuffle(items) {
+    const a = items.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function order(exclude) {
+    let a;
+    do { a = shuffle(cars); } while (a[0] === exclude);
+    return a;
+  }
+  function nextRace() {
+    const starters = order(previousStarter);
+    const finishers = order(previousWinner);
+    previousStarter = starters[0];
+    previousWinner = finishers[0];
+    starters.forEach((car, i) => car.style.setProperty('--race-start', [0, 8, 16, 24][i] + '%'));
+    finishers.forEach((car, i) => {
+      car.style.setProperty('--race-finish', [55, 68, 81, 94][i] + '%');
+      car.style.zIndex = String(4 - i);
+    });
+  }
+  nextRace();
+  cars[0].addEventListener('animationiteration', event => {
+    if (event.target === cars[0] && event.animationName === 'archivRandomRace') nextRace();
+  });
 })();
 </script>
 </body>
