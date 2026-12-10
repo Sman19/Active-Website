@@ -759,6 +759,14 @@
       min-height: 80px;
     }
 
+
+    .side-panel-menu-item.carfax-tile { background: #173b68; font: inherit; }
+    .side-panel-menu-item.carfax-tile.is-disabled { background: #6b7280; }
+    .side-panel-menu-item.carfax-tile:hover:not(.is-disabled) { background: #102c50; }
+    .carfax-tile .carfax-wordmark { display: flex; gap: 2px; margin-bottom: 8px; }
+    .carfax-wordmark span { background: #111; color: #fff; border: 1px solid #fff; border-radius: 2px; padding: 2px 4px; font-size: 14px; font-weight: 800; }
+    .carfax-tile:focus-visible { outline: 3px solid white; outline-offset: -4px; }
+
     .side-panel-menu-item:nth-child(2n) { border-right: none; }
     .side-panel-menu-item:hover { background: #b91c1c; }
 
@@ -1275,6 +1283,10 @@
           <span class="side-panel-menu-icon">📄</span>
           <span class="side-panel-menu-text">Invoice</span>
         </div>
+        <button type="button" class="side-panel-menu-item carfax-tile" id="menu-carfax" onclick="handleCarfaxClick()" aria-label="Open CARFAX vehicle history in a new tab" disabled>
+          <span class="carfax-wordmark" aria-hidden="true"><span>C</span><span>A</span><span>R</span><span>F</span><span>A</span><span>X</span></span>
+          <span class="side-panel-menu-text">Vehicle History ↗</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2790,6 +2802,9 @@
       setMenuItemAvailability("menu-sticker", documentsAvailable, documentReason);
       setMenuItemAvailability("menu-oem-sticker", isAvailableLink(vehicleInfo && vehicleInfo.sticker));
       setMenuItemAvailability("menu-invoice", isAvailableLink(vehicleInfo && vehicleInfo.invoice));
+      const carfaxAvailable = /^[A-HJ-NPR-Z0-9]{17}$/.test(String(vehicleInfo && vehicleInfo.vin || "").trim().toUpperCase());
+      setMenuItemAvailability("menu-carfax", carfaxAvailable);
+      document.getElementById("menu-carfax").disabled = !carfaxAvailable;
     }
 
     function openSidePanel(vehicleInfo) {
@@ -3380,6 +3395,15 @@
       const vehicle = getSelectedVehicle();
       if (!vehicle || !isAvailableLink(vehicle.sticker)) return;
       downloadPdfDirectly(vehicle.sticker, makeSafePdfFilename(vehicle, "OEM-Sticker"));
+    }
+
+    function handleCarfaxClick() {
+      const vehicle = getSelectedVehicle();
+      const vin = String(vehicle && vehicle.vin || "").trim().toUpperCase();
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return;
+      const url = new URL("https://www.carfax.com/vehicle-history-reports/");
+      url.searchParams.set("vin", vin);
+      window.open(url.toString(), "_blank", "noopener,noreferrer");
     }
 
     function handleInvoiceClick() {
