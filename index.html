@@ -1788,6 +1788,15 @@
   .christmas .topbar-drive-lane .topbar-drive-car { animation: none !important; }
 }
 </style>
+<style id="archiv-race-extras">
+.archiv-race-result{position:absolute;right:12px;top:4px;color:#ffe19a;font:700 10px Arial;letter-spacing:.06em;text-shadow:0 1px 4px #000;z-index:1;white-space:nowrap}
+.archiv-race-effect{position:absolute;pointer-events:none;z-index:8;line-height:1;transform:translate(-50%,-50%)}
+.archiv-flash{width:45px;height:13px;background:linear-gradient(90deg,#fff,transparent);filter:blur(2px);clip-path:polygon(0 35%,100% 0,100% 100%,0 65%)}
+.archiv-rocket{width:55px;height:14px;background:linear-gradient(90deg,transparent,#ff4c12,#fff6a1);clip-path:polygon(0 50%,75% 0,100% 30%,100% 70%,75% 100%);filter:drop-shadow(0 0 5px orange)}
+.archiv-spray{font-size:18px;color:white;text-shadow:0 0 5px white}
+.archiv-police-light{width:25px;height:5px;background:linear-gradient(90deg,#48aaff 50%,#ff4141 50%);box-shadow:0 0 10px #48aaff;border-radius:2px}
+@media(max-width:900px){.archiv-race-result{font-size:8px;right:5px}}
+</style>
 </head>
 <body>
 <div id="feedbackOverlay" hidden role="presentation"><div class="feedback-card" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle"><form id="feedbackForm"><h2 id="feedbackTitle">Report an Issue</h2><p id="feedbackDescription">Report errors or missing data</p><label for="feedbackVin">VIN (optional)</label><input id="feedbackVin" maxlength="17" placeholder="Full VIN or last 7 digits"><label for="feedbackMessage">Description</label><textarea id="feedbackMessage" maxlength="3000" required minlength="10" placeholder="Describe the issue or your suggestion..."></textarea><div id="feedbackStatus" role="status" aria-live="polite"></div><div class="feedback-actions"><button type="button" id="feedbackCancel">Cancel</button><button type="submit" id="feedbackSubmit">Submit</button></div></form></div></div>
@@ -3873,37 +3882,40 @@ const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(r
 </script>
 <script id="archiv-random-race-controller">
 (() => {
-  const cars = Array.from(document.querySelectorAll('.christmas .topbar-drive-lane .topbar-drive-car'));
-  if (cars.length !== 4) return;
-  let previousWinner, previousStarter;
-  function shuffle(items) {
-    const a = items.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-  function order(exclude) {
-    let a;
-    do { a = shuffle(cars); } while (a[0] === exclude);
-    return a;
-  }
-  function nextRace() {
-    const starters = order(previousStarter);
-    const finishers = order(previousWinner);
-    previousStarter = starters[0];
-    previousWinner = finishers[0];
-    starters.forEach((car, i) => car.style.setProperty('--race-start', [0, 8, 16, 24][i] + '%'));
-    finishers.forEach((car, i) => {
-      car.style.setProperty('--race-finish', [55, 68, 81, 94][i] + '%');
-      car.style.zIndex = String(4 - i);
-    });
-  }
-  nextRace();
-  cars[0].addEventListener('animationiteration', event => {
-    if (event.target === cars[0] && event.animationName === 'archivRandomRace') nextRace();
-  });
+ const lane=document.querySelector('.christmas .topbar-drive-lane'); if(!lane)return;
+ const cars=Array.from(lane.querySelectorAll('.topbar-drive-car')); if(cars.length!==4)return;
+ const names=['E90 M3','F82 M4 GTS','G80 M3','F97 X3 M'];
+ const wins=[0,0,0,0]; let previousWinner,previousStarter, race, last=-1;
+ const result=document.createElement('div');result.className='archiv-race-result';lane.append(result);
+ const effects={};
+ function effect(key,cls,content){const e=document.createElement('span');e.className='archiv-race-effect '+cls;e.textContent=content;e.hidden=true;lane.append(e);effects[key]=e;}
+ effect('flash','archiv-flash','');effect('rocket','archiv-rocket','');effect('snow','archiv-spray','❄ · ❄');effect('gift','','🎁');effect('deer','','🦌');effect('fly','','🎅🛷');effect('police','archiv-police-light','');
+ function shuffle(items){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+ function order(exclude){let a;do{a=shuffle(cars);}while(a[0]===exclude);return a;}
+ function next(){const roll=Math.random(), mode=roll<.01?'rocket':roll<.06?'drag':roll<.14?'photo':roll<.23?'boost':roll<.31?'drift':roll<.36?'police':roll<.44?'gift':roll<.49?'deer':roll<.53?'fly':'normal';
+ const starters=order(previousStarter),finishers=order(previousWinner);if(mode==='rocket'||mode==='boost'){finishers.splice(finishers.indexOf(cars[0]),1);finishers.unshift(cars[0]);}
+ previousStarter=starters[0];previousWinner=finishers[0];
+ const finishes=mode==='photo'?[65,65.7,82,94]:mode==='rocket'?[42,70,82,94]:mode==='boost'?[49,68,81,94]:[55,68,81,94];
+ starters.forEach((c,i)=>c.style.setProperty('--race-start',(mode==='drag'?8:[0,8,16,24][i])+'%'));
+ finishers.forEach((c,i)=>{c.style.setProperty('--race-finish',finishes[i]+'%');c.style.zIndex=String(4-i);});
+ race={mode,winner:finishers[0],finish:finishes[0]/100*24,done:false,drifter:finishers[2]};result.textContent=mode==='drag'?'CHRISTMAS DRAG RACE':mode==='photo'?'PHOTO FINISH': '';}
+ function place(key,show,x,y){const e=effects[key];e.hidden=!show;if(show){e.style.left=x+'px';e.style.top=y+'px';}}
+ function pos(c){const r=c.getBoundingClientRect(),l=lane.getBoundingClientRect();return {x:r.left-l.left,y:r.top-l.top,w:r.width,h:r.height};}
+ next();
+ function frame(){const anim=cars[0].getAnimations().find(a=>a.animationName==='archivRandomRace');if(anim&&anim.currentTime!==null){const t=Number(anim.currentTime)/1000%24;if(t<last-.5)next();last=t;
+ const w=pos(race.winner), santa=pos(cars[0]),d=pos(race.drifter), width=lane.clientWidth;
+ if(!race.done&&t>=race.finish){race.done=true;const i=cars.indexOf(race.winner);wins[i]++;result.textContent=names[i]+' WINS!  •  '+wins[i]+' WIN'+(wins[i]===1?'':'S');result.title=names.map((n,j)=>n+': '+wins[j]).join(' | ');}
+ if(t>23)result.textContent='';
+ place('flash',t>7&&t<11&&Math.floor(t*8)%4===0,w.x+w.w,w.y+w.h*.55);
+ place('rocket',(race.mode==='rocket'||race.mode==='boost')&&t>4&&t<race.finish,santa.x-12,santa.y+santa.h*.75);
+ place('snow',race.mode==='drift'&&t>9&&t<12,d.x-10,d.y+d.h*.8);
+ place('gift',race.mode==='gift'&&t>9&&t<13,santa.x-35-(t-9)*40,lane.clientHeight-10);
+ place('deer',race.mode==='deer'&&t>20&&t<24,(t-20)/4*(width+60)-30,lane.clientHeight-14);
+ place('fly',race.mode==='fly'&&t>4&&t<16,(t-4)/12*(width+60)-30,12);
+ place('police',race.mode==='police'&&t>10&&t<21,(t-10)/11*(width+60)-30,lane.clientHeight-28);
+ effects.police.style.opacity=Math.floor(t*8)%2?'.4':'1';
+ }requestAnimationFrame(frame);}
+ requestAnimationFrame(frame);
 })();
 </script>
 </body>
