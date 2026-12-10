@@ -1794,7 +1794,6 @@
 .archiv-flash{width:45px;height:13px;background:linear-gradient(90deg,#fff,transparent);filter:blur(2px);clip-path:polygon(0 35%,100% 0,100% 100%,0 65%)}
 .archiv-rocket{width:55px;height:14px;background:linear-gradient(90deg,transparent,#ff4c12,#fff6a1);clip-path:polygon(0 50%,75% 0,100% 30%,100% 70%,75% 100%);filter:drop-shadow(0 0 5px orange)}
 .archiv-spray{font-size:18px;color:white;text-shadow:0 0 5px white}
-.archiv-police-light{width:25px;height:5px;background:linear-gradient(90deg,#48aaff 50%,#ff4141 50%);box-shadow:0 0 10px #48aaff;border-radius:2px}
 @media(max-width:900px){.archiv-race-result{font-size:8px;right:5px}}
 </style>
 </head>
@@ -3896,10 +3895,10 @@ const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(r
  const result=document.createElement('div');result.className='archiv-race-result';lane.append(result);
  const effects={};
  function effect(key,cls,content){const e=document.createElement('span');e.className='archiv-race-effect '+cls;e.textContent=content;e.hidden=true;lane.append(e);effects[key]=e;}
- effect('flash','archiv-flash','');effect('rocket','archiv-rocket','');effect('snow','archiv-spray','❄ · ❄');effect('gift','','🎁');effect('deer','','🦌');effect('fly','','🎅🛷');effect('police','archiv-police-light','');
+ effect('flash','archiv-flash','');effect('rocket','archiv-rocket','');effect('snow','archiv-spray','❄ · ❄');effect('gift','','🎁');effect('deer','','🦌');effect('fly','','🎅🛷');
  function shuffle(items){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
  function order(exclude){let a;do{a=shuffle(cars);}while(a[0]===exclude);return a;}
- function next(){const roll=Math.random(), mode=roll<.01?'rocket':roll<.06?'drag':roll<.14?'photo':roll<.23?'boost':roll<.31?'drift':roll<.36?'police':roll<.44?'gift':roll<.49?'deer':roll<.53?'fly':'normal';
+ function next(){const roll=Math.random(), mode=roll<.01?'rocket':roll<.06?'drag':roll<.14?'photo':roll<.23?'boost':roll<.31?'drift':roll<.39?'gift':roll<.44?'deer':roll<.48?'fly':'normal';
  const starters=order(previousStarter),finishers=order(previousWinner);if(mode==='rocket'||mode==='boost'){finishers.splice(finishers.indexOf(cars[0]),1);finishers.unshift(cars[0]);}
  previousStarter=starters[0];previousWinner=finishers[0];
  const finishes=mode==='photo'?[65,65.7,82,94]:mode==='rocket'?[42,70,82,94]:mode==='boost'?[49,68,81,94]:[55,68,81,94];
@@ -3919,8 +3918,6 @@ const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(r
  place('gift',race.mode==='gift'&&t>9&&t<13,santa.x-35-(t-9)*40,lane.clientHeight-10);
  place('deer',race.mode==='deer'&&t>20&&t<24,(t-20)/4*(width+60)-30,lane.clientHeight-14);
  place('fly',race.mode==='fly'&&t>4&&t<16,(t-4)/12*(width+60)-30,12);
- place('police',race.mode==='police'&&t>10&&t<21,(t-10)/11*(width+60)-30,lane.clientHeight-28);
- effects.police.style.opacity=Math.floor(t*8)%2?'.4':'1';
  }requestAnimationFrame(frame);}
  requestAnimationFrame(frame);
 })();
