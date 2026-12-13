@@ -1902,6 +1902,10 @@
             <span class="profile-action-sub">Manage your Clerk account</span>
           </span>
         </button>
+        <a href="/garage.html" class="profile-action-btn" style="text-decoration:none" aria-label="Open My Garage">
+          <span class="profile-action-icon" aria-hidden="true">🚘</span>
+          <span class="profile-action-text"><span class="profile-action-title">My Garage</span><span class="profile-action-sub">Manage your personal BMW M collection</span></span>
+        </a>
         <div class="profile-menu-divider"></div>
         <button id="instagramExportBtn" class="profile-action-btn" type="button">
           <span class="profile-action-icon">↓</span>
@@ -3674,6 +3678,11 @@
           if (!loadedArchive) {
             loadedArchive = true;
             loadCSVs();
+            const garageVin = new URLSearchParams(location.search).get("garage_vin");
+            if (garageVin && /^[A-HJ-NPR-Z0-9]{17}$/.test(garageVin)) {
+              searchInput.value = garageVin;
+              runSearch();
+            }
           }
         } else {
           document.body.classList.remove('clerk-authenticated');
