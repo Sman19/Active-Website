@@ -2770,8 +2770,8 @@
           const lci = g80BreakdownRows.filter(r=>Number(r.year)>=2025 && Number(r.year)<=2027).reduce((n,r)=>n+(Number(r.total)||0),0);
           return `<div class="archive-series-card" style="grid-column:1/-1">
             <div class="archive-series-head"><div class="archive-series-name">G80 M3 Sedan</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
-            <div class="archive-era-breakdown"><a class="archive-era-box g80-era-link" href="${escapeHtml(target)}"><div class="archive-era-info"><div class="archive-era-title">Pre-LCI</div><div class="archive-era-years">2021–2024</div></div><div class="archive-era-total">${pre.toLocaleString()}</div></a>
-            <a class="archive-era-box lci g80-era-link" href="${escapeHtml(target)}?file=2025%20G80%20M3.csv"><div class="archive-era-info"><div class="archive-era-title">LCI</div><div class="archive-era-years">2025–2027</div></div><div class="archive-era-total">${lci.toLocaleString()}</div></a></div>
+            <div class="archive-era-breakdown"><a class="archive-era-box g80-era-link" href="${escapeHtml(target)}?file=PRE_LCI"><div class="archive-era-info"><div class="archive-era-title">Pre-LCI</div><div class="archive-era-years">2021–2024</div></div><div class="archive-era-total">${pre.toLocaleString()}</div></a>
+            <a class="archive-era-box lci g80-era-link" href="${escapeHtml(target)}?file=LCI"><div class="archive-era-info"><div class="archive-era-title">LCI</div><div class="archive-era-years">2025–2027</div></div><div class="archive-era-total">${lci.toLocaleString()}</div></a></div>
             <div class="g80-trim-grid">${g80TrimMarkup()}</div>
             <a class="archive-series-linkhint g80-open-link" href="${escapeHtml(target)}">VIEW G80 M3 DATABASE →</a>
           </div>`;
