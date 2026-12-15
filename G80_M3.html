@@ -1147,6 +1147,8 @@
             <label class="sidebar-label" for="dataset-select">Dataset</label>
             <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
               <option value="ALL_YEARS">All Years (2021–2027)</option>
+              <option value="PRE_LCI">Pre-LCI (2021–2024)</option>
+              <option value="LCI">LCI (2025–2027)</option>
               <option value="2021 G80 M3.csv">2021 G80 M3</option>
               <option value="2022 G80 M3.csv">2022 G80 M3</option>
               <option value="2023 G80 M3.csv">2023 G80 M3</option>
@@ -2815,7 +2817,7 @@
       url.searchParams.set("vin", vehicle.vin);
       // Preserve the selected G80 model code, year dataset, and current filters.
       url.searchParams.set("return", window.location.pathname + window.location.search);
-      url.searchParams.set("model_code", G80_SELECTED_MODEL_CODE);
+      if (vehicle.modelCode) url.searchParams.set("model_code", vehicle.modelCode);
       window.open(url.href, "_blank", "noopener,noreferrer");
     }
 
@@ -3537,11 +3539,12 @@
       "2023 G80 M3.csv": 2023,
       "2024 G80 M3.csv": 2024,
       "2025 G80 M3.csv": 2025,
-      "2026 G80 M3.csv": 2026
+      "2026 G80 M3.csv": 2026,
+      "2027 G80 M3.csv": 2027
     };
     const G80_SELECTED_MODEL_CODE = (() => {
       const code = new URLSearchParams(window.location.search).get("model_code");
-      return ["33AY", "43AY", "53AY"].includes(String(code || "").toUpperCase()) ? code.toUpperCase() : "33AY";
+      return ["33AY", "43AY", "53AY"].includes(String(code || "").toUpperCase()) ? code.toUpperCase() : null;
     })();
     const g80YearCache = new Map();
     let g80RequestId = 0;
@@ -3554,7 +3557,7 @@
           const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
           url.searchParams.set("select", "*");
           // Model labels vary across imports; model_code identifies this G80 variant.
-          url.searchParams.set("model_code", `eq.${G80_SELECTED_MODEL_CODE}`);
+          url.searchParams.set("model_code", G80_SELECTED_MODEL_CODE ? `eq.${G80_SELECTED_MODEL_CODE}` : "in.(33AY,43AY,53AY)");
           url.searchParams.set("model_year", `eq.${year}`);
           url.searchParams.set("order", "vin.asc");
           url.searchParams.set("limit", "1000");
@@ -3600,15 +3603,15 @@
     async function loadCSV() {
       const requestId = ++g80RequestId;
       currentCsvFile = getCsvFileFromUrl();
-      if (currentCsvFile !== "ALL_YEARS" && !G80_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
+      if (!["ALL_YEARS", "PRE_LCI", "LCI"].includes(currentCsvFile) && !G80_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
       table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading G80 inventory from Supabase...</div></div>';
       try {
         const year = G80_YEAR_FILES[currentCsvFile];
-        const rows = currentCsvFile === "ALL_YEARS"
-          ? (await Promise.all(Object.values(G80_YEAR_FILES).map(fetchG80Year))).flat()
-          : await fetchG80Year(year);
+        const years = year ? [year] : Object.values(G80_YEAR_FILES).filter(y =>
+          currentCsvFile === "PRE_LCI" ? y <= 2024 : currentCsvFile === "LCI" ? y >= 2025 : true);
+        const rows = (await Promise.all(years.map(fetchG80Year))).flat();
         if (requestId !== g80RequestId) return;
         vehicles = rows.map(supabaseG80ToVehicle);
         filteredVehicles = applyCurrentSort([...vehicles]);
