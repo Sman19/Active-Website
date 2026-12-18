@@ -208,6 +208,16 @@
     .quality-assurance h3{font-size:14px;margin:0 0 7px}
     .quality-assurance p{font-size:12px;line-height:1.65;color:#59636e;margin:0}
     @media(max-width:720px){.feature-groups,.warranty-grid{grid-template-columns:1fr}.feature-card{padding:17px}.feature-list{font-size:13px}}
+
+    #productionInsights[hidden],#productionNav[hidden]{display:none!important}
+    .pi-panel{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+    .pi-panel summary{padding:20px;cursor:pointer;font-weight:750;color:#29313a;background:#f6f7f8}
+    .pi-body{padding:22px}.pi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+    .pi-label{font-size:13px;color:var(--muted)}.pi-number{font-size:28px;font-weight:800;margin:6px 0;color:var(--text);font-variant-numeric:tabular-nums}.pi-number small{font-size:14px;font-weight:500;color:var(--muted)}
+    .pi-track{height:7px;background:#e9edf1;border-radius:9px;overflow:hidden}.pi-fill{height:100%;width:0;background:linear-gradient(90deg,#78bce9,#1769ff);border-radius:9px;transition:width .7s ease}
+    .pi-note{font-size:12px;color:var(--muted);line-height:1.6;margin:18px 0 0}.pi-rarity{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+    @media(max-width:720px){.pi-grid{grid-template-columns:1fr}.pi-body{padding:16px}}
+    @media(prefers-reduced-motion:reduce){.pi-fill{transition:none}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
@@ -252,6 +262,7 @@
     <div class="jump-title">Jump to</div>
     <nav class="nav">
       <a href="#basics" class="active">Basics</a>
+      <a href="#productionInsights" id="productionNav" hidden>Production Insights</a>
       <a href="#comments">Comments</a>
       <a href="#pricing">Pricing</a>
       <a href="#packages">Packages</a>
@@ -321,6 +332,20 @@
           </div>
         </section>
 
+        <section class="section" id="productionInsights" hidden>
+          <h2 class="heading">Production Insights</h2>
+          <details class="pi-panel" id="productionPanel">
+            <summary>Archive VIN Sequence</summary>
+            <div class="pi-body">
+              <div id="productionStatus" role="status" aria-live="polite"></div>
+              <div class="pi-grid" id="productionGrid"></div>
+              <div class="pi-rarity" id="productionRarity" hidden></div>
+              <button class="action" id="productionRetry" type="button" hidden>Try again</button>
+              <p class="pi-note">Positions are calculated from archived VINs ordered by model year and VIN serial. VIN allocation blocks may overlap; this is not official BMW assembly order. Counts may change as archive records are added.</p>
+            </div>
+          </details>
+        </section>
+
         <section class="section" id="comments"><h2 class="heading">Comments</h2><div class="card" id="commentsText">—</div></section>
 
         <section class="section" id="pricing">
@@ -387,7 +412,7 @@ async function exportDetailsInstagram(){
     clone.querySelectorAll('.mobile-menu').forEach(el=>el.remove());
     clone.querySelectorAll('aside').forEach(el=>el.remove());
     clone.querySelectorAll('.tabs').forEach(el=>el.remove());
-    clone.querySelectorAll('.history').forEach(el=>el.remove());
+    clone.querySelectorAll('.history,#productionInsights').forEach(el=>el.remove());
     clone.querySelectorAll('#loading,#error').forEach(el=>el.remove());
 
     const shell=clone.querySelector('.shell');
@@ -1651,6 +1676,49 @@ function render(row){
 const SUPABASE_URL="https://qaikzwqdjdxkhhzscish.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_vYctD5nCWCFg5l02VHg8uA_OFOLOlYH";
 
+
+let productionVin='', productionLoaded=false, productionPending=false;
+function setupProductionInsights(record){
+  if(record.model !== 'E90 M3 Sedan') return;
+  productionVin=String(record.vin||'').trim().toUpperCase();
+  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(productionVin))return;
+  document.getElementById('productionInsights').hidden=false;
+  document.getElementById('productionNav').hidden=false;
+}
+async function loadProductionInsights(){
+  if(!productionVin||productionLoaded||productionPending)return;
+  productionPending=true;
+  const status=document.getElementById('productionStatus'), grid=document.getElementById('productionGrid'), rarity=document.getElementById('productionRarity'), retry=document.getElementById('productionRetry');
+  status.textContent='Loading archive production insights…';retry.hidden=true;grid.replaceChildren();rarity.hidden=true;
+  try{
+    const token=await window.Clerk?.session?.getToken();
+    if(!token)throw new Error('Authenticated session unavailable');
+    const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/vehicle_production_sequence`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({p_vin:productionVin}),signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error(`Production sequence HTTP ${response.status}`);
+    const data=await response.json();
+    if(!data||data.vin!==productionVin)throw new Error('No matching archive sequence');
+    const fmt=n=>Number(n).toLocaleString('en-US');
+    const rows=[['E90 M3 Sedan',data.chassis_position,data.chassis_total],[`${data.model_year} model year`,data.year_position,data.year_total],['Matching exterior color',data.exterior_position,data.exterior_total],['Matching exterior & interior',data.combination_position,data.combination_total]];
+    for(const [label,pos,total] of rows){
+      const item=document.createElement('div');
+      const title=document.createElement('div');title.className='pi-label';title.textContent=label;item.append(title);
+      const number=document.createElement('div');number.className='pi-number';item.append(number);
+      if(pos==null||total==null||!Number.isFinite(Number(pos))||!Number.isFinite(Number(total))||Number(pos)<1||Number(total)<Number(pos)){number.textContent='Unavailable';grid.append(item);continue;}
+      number.textContent='#'+fmt(pos)+' ';const small=document.createElement('small');small.textContent='of '+fmt(total);number.append(small);
+      const track=document.createElement('div');track.className='pi-track';const fill=document.createElement('div');fill.className='pi-fill';track.append(fill);item.append(track);grid.append(item);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=(100*Number(pos)/Number(total))+'%';}));
+    }
+    if(Number(data.combination_total)>0&&Number(data.chassis_total)>=Number(data.combination_total)){
+      const pct=100*Number(data.combination_total)/Number(data.chassis_total);
+      rarity.textContent=`Configuration rarity: 1 of ${fmt(data.combination_total)} — ${pct.toFixed(2)}% of archived E90 M3 Sedans share this exterior and interior combination.`;rarity.hidden=false;
+    }
+    status.textContent='';productionLoaded=true;
+  }catch(error){console.error('Production insights:',error);status.textContent='Production insights could not be loaded. Please try again.';retry.hidden=false;}
+  finally{productionPending=false;}
+}
+document.getElementById('productionPanel').addEventListener('toggle',event=>{if(event.target.open)loadProductionInsights();});
+document.getElementById('productionRetry').addEventListener('click',loadProductionInsights);
+
 function mapSupabaseDetailsRow(record){
   const original=(record.original_csv_data && typeof record.original_csv_data==="object" && !Array.isArray(record.original_csv_data))?record.original_csv_data:{};
   const row={...original,__original:original};
@@ -1690,6 +1758,7 @@ async function init(){
     });
     if(!match)throw new Error(`VIN ${wantedVin} was not found in Supabase.`);
     render(mapSupabaseDetailsRow(match));
+    setupProductionInsights(match);
   }catch(err){console.error(err);showError(err.name==="TimeoutError"?"Supabase lookup timed out after 15 seconds. Check network access and the VIN in the URL.":(err.message||String(err)))}
 }
 function showError(message){document.getElementById("loading").style.display="none";const e=document.getElementById("error");e.style.display="block";e.innerHTML=`<h2>Vehicle could not be loaded</h2><p>${escapeHtml(message)}</p>`}
