@@ -1296,7 +1296,7 @@
           <span class="carfax-wordmark" aria-hidden="true"><span>C</span><span>A</span><span>R</span><span>F</span><span>A</span><span>X</span></span>
           <span class="side-panel-menu-text">Vehicle History ↗</span>
         </button>
-        <button type="button" class="side-panel-menu-item production-tile" id="menu-production" onclick="handleProductionClick()" hidden>
+        <button type="button" class="side-panel-menu-item production-tile" id="menu-production" onclick="handleProductionClick()">
           <span class="side-panel-menu-icon" aria-hidden="true">▥</span>
           <span class="side-panel-menu-text">Production Insights</span>
           <small>VIN Sequence &amp; Configuration Rarity</small>
@@ -1307,7 +1307,7 @@
 
   <dialog id="productionDialog" aria-labelledby="productionTitle">
     <div class="pi-head"><div><small>M ARCHIV / PRODUCTION INSIGHTS</small><h2 id="productionTitle">Archive VIN Sequence</h2><small id="productionDialogVin"></small></div><button type="button" class="pi-close" aria-label="Close production insights" onclick="document.getElementById('productionDialog').close()">×</button></div>
-    <p id="productionDialogStatus" role="status" aria-live="polite"></p><div id="productionDialogStats"></div><p id="productionDialogRarity" class="pi-rarity" hidden></p><button type="button" class="pi-retry" id="productionDialogRetry" onclick="handleProductionClick()" hidden>Try again</button>
+    <p id="productionDialogStatus" role="status" aria-live="polite"></p><div id="productionDialogStats"></div><p id="productionDialogRarity" class="pi-rarity" hidden></p><button type="button" class="pi-retry" id="productionDialogRetry" onclick="handleProductionClick()">Try again</button>
     <p class="pi-note">Calculated from archived records by model year and VIN serial. Not an official BMW assembly position. Counts may change as the archive grows.</p>
   </dialog>
   <script>
@@ -2824,14 +2824,15 @@
       const carfaxAvailable = /^[A-HJ-NPR-Z0-9]{17}$/.test(String(vehicleInfo && vehicleInfo.vin || "").trim().toUpperCase());
       setMenuItemAvailability("menu-carfax", carfaxAvailable);
       document.getElementById("menu-carfax").disabled = !carfaxAvailable;
-      document.getElementById("menu-production").hidden = !carfaxAvailable || !/^20(08|09|10|11) E90 M3 Sedan\.csv$/.test(currentCsvFile);
+      document.getElementById("menu-production").hidden = Number(vehicleInfo?.year) === 2012;
+      document.getElementById("menu-production").disabled = !carfaxAvailable;
     }
 
     let productionRequest = 0;
     async function handleProductionClick(){
       const vehicle=getSelectedVehicle();
       const vin=String(vehicle?.vin||'').trim().toUpperCase();
-      if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||!/^20(08|09|10|11) E90 M3 Sedan\.csv$/.test(currentCsvFile))return;
+      if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)||Number(vehicle?.year)===2012)return;
       const dialog=document.getElementById('productionDialog'), status=document.getElementById('productionDialogStatus'), stats=document.getElementById('productionDialogStats'), rarity=document.getElementById('productionDialogRarity'), retry=document.getElementById('productionDialogRetry');
       const request=++productionRequest;
       document.getElementById('productionDialogVin').textContent=vin;
