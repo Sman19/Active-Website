@@ -218,7 +218,9 @@
     .pi-note{font-size:12px;color:var(--muted);line-height:1.6;margin:18px 0 0}.pi-rarity{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
     @media(max-width:720px){.pi-grid{grid-template-columns:1fr}.pi-body{padding:16px}}
     @media(prefers-reduced-motion:reduce){.pi-fill{transition:none}}
-  </style>
+  
+.pi-profile{margin:16px 0;padding:14px;background:#f5f7f9;border:1px solid #e1e5e9;border-radius:9px;line-height:1.5;overflow-wrap:anywhere}.pi-profile strong{display:block;font-size:16px}.pi-profile span{display:block;font-size:13px;color:#59636e}.pi-section-title{font-size:16px;font-weight:800;margin:20px 0 12px;color:#252b34}.pi-sequences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pi-sequences .pi-stat{margin:0;padding:12px;border:1px solid #e1e5e9;border-radius:8px}.pi-rarity-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}.pi-rarity-table th,.pi-rarity-table td{text-align:left;padding:12px 6px;border-bottom:1px solid #e1e5e9;vertical-align:top;overflow-wrap:anywhere}.pi-rarity-table th{color:#59636e;font-size:11px}.pi-rarity-table strong{display:block;font-size:17px;font-weight:800}.pi-rarity-table small{color:#59636e}.pi-distinction{padding:12px 14px;margin:8px 0;border-left:3px solid #b58b36;background:#f8f7f4;border-radius:4px;font-size:13px;line-height:1.5}.pi-distinction strong{display:block}.pi-explain{font-size:12px;color:#59636e;line-height:1.5;margin:8px 0}.pi-rarity{font-weight:400!important}.pi-grid{display:block!important}#productionDialog{width:min(650px,calc(100% - 24px))!important}#productionDialogRetry[hidden],#productionRetry[hidden]{display:none!important}@media(max-width:420px){.pi-sequences{grid-template-columns:1fr}.pi-rarity-table strong{font-size:15px}}
+</style>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 </head>
@@ -335,13 +337,13 @@
         <section class="section" id="productionInsights" hidden>
           <h2 class="heading">Production Insights</h2>
           <details class="pi-panel" id="productionPanel">
-            <summary>Archive VIN Sequence</summary>
+            <summary>Vehicle Production Profile</summary>
             <div class="pi-body">
               <div id="productionStatus" role="status" aria-live="polite"></div>
               <div class="pi-grid" id="productionGrid"></div>
               <div class="pi-rarity" id="productionRarity" hidden></div>
               <button class="action" id="productionRetry" type="button" hidden>Try again</button>
-              <p class="pi-note">Positions are calculated from archived VINs ordered by model year and VIN serial. VIN allocation blocks may overlap; this is not official BMW assembly order. Counts may change as archive records are added.</p>
+              <p class="pi-note">Positions are calculated from archived VINs ordered by model year and VIN serial. VIN allocation blocks may overlap; this is not official BMW assembly order. Counts reflect M Archiv records, not verified worldwide production totals. Counts may change as archive records are added.</p>
             </div>
           </details>
         </section>
@@ -1677,6 +1679,39 @@ const SUPABASE_URL="https://qaikzwqdjdxkhhzscish.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_vYctD5nCWCFg5l02VHg8uA_OFOLOlYH";
 
 
+function renderProductionProfile(data, stats, rarity) {
+  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;return el;};
+  const fmt=n=>Number(n).toLocaleString('en-US');
+  const valid=n=>n!=null&&Number.isSafeInteger(Number(n))&&Number(n)>0;
+  const year=data.model_year==null?'Model year unavailable':String(data.model_year);
+  const model=data.model||'Vehicle';
+  stats.replaceChildren();rarity.replaceChildren();
+  const profile=make('div','pi-profile');
+  profile.append(make('strong','',`${year} ${model}`),make('span','',`Exterior: ${data.exterior_color||'Unavailable'}`),make('span','',`Interior: ${data.interior_color||'Unavailable'}`));stats.append(profile);
+  stats.append(make('h3','pi-section-title','Archive VIN Sequence'));
+  const sequences=make('div','pi-sequences');stats.append(sequences);
+  for(const [label,pos,total] of [[`All ${model} records`,data.chassis_position,data.chassis_total],[`${year} model year`,data.year_position,data.year_total]]){
+    const item=make('div','pi-stat');item.append(make('div','pi-label',label));const number=make('div','pi-number');item.append(number);sequences.append(item);
+    if(!valid(pos)||!valid(total)||Number(pos)>Number(total)||(label.endsWith('model year')&&data.model_year==null)){number.textContent='Unavailable';continue;}
+    number.textContent='#'+fmt(pos)+' ';number.append(make('small','','of '+fmt(total)));
+    const track=make('div','pi-track'),fill=make('div','pi-fill');track.append(fill);item.append(track);requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=(100*Number(pos)/Number(total))+'%';}));
+  }
+  stats.append(make('p','pi-explain','Position in the archive, ordered by model year and VIN serial; not a factory assembly position.'));
+  rarity.append(make('h3','pi-section-title','Configuration Rarity'));
+  const table=make('table','pi-rarity-table'),head=make('thead'),hr=make('tr');for(const label of ['Matching configuration','All model years',data.model_year==null?'Model year':year+' only']){const th=make('th','',label);th.scope='col';hr.append(th);}head.append(hr);table.append(head);const body=make('tbody');table.append(body);
+  for(const [label,all,allPct,annual,annualPct] of [['Exterior color',data.exterior_total,data.exterior_percentage,data.year_exterior_total,data.year_exterior_percentage],['Exterior + interior',data.combination_total,data.combination_percentage,data.year_combination_total,data.year_combination_percentage]]){
+    const tr=make('tr');tr.append(make('td','',label));for(const [count,pct] of [[all,allPct],[annual,annualPct]]){const td=make('td');if(valid(count)){td.append(make('strong','','1 of '+fmt(count)));if(pct!=null&&Number.isFinite(Number(pct)))td.append(make('small','',Number(pct)>0&&Number(pct)<0.01?'<0.01%':Number(pct).toFixed(2)+'%'));}else td.textContent='Unavailable';tr.append(td);}body.append(tr);
+  }
+  rarity.append(table,make('p','pi-explain','Counts include this vehicle. Percentages are shares of all archived records in the indicated model and year scope.'));
+  const distinctions=[];
+  for(const [label,pos,total] of [['matching exterior + interior across all years',data.combination_position,data.combination_total],['matching exterior across all years',data.exterior_position,data.exterior_total],[`matching exterior + interior in ${year}`,data.year_combination_position,data.year_combination_total],[`matching exterior in ${year}`,data.year_exterior_position,data.year_exterior_total]]){
+    if(!valid(pos)||!valid(total)||Number(pos)>Number(total))continue;
+    if(Number(total)===1)distinctions.push(['Only archived match',label]);else if(Number(pos)===1)distinctions.push(['Earliest archived VIN sequence',label]);else if(Number(pos)===Number(total))distinctions.push(['Latest archived VIN sequence',label]);
+  }
+  if(distinctions.length){rarity.append(make('h3','pi-section-title','Vehicle Distinctions'));for(const [title,desc] of distinctions){const item=make('div','pi-distinction');item.append(make('strong','',title),make('span','',desc));rarity.append(item);}}
+  rarity.hidden=false;
+}
+
 let productionVin='', productionLoaded=false, productionPending=false;
 function setupProductionInsights(record){
   if(record.model !== 'E90 M3 Sedan') return;
@@ -1697,21 +1732,7 @@ async function loadProductionInsights(){
     if(!response.ok)throw new Error(`Production sequence HTTP ${response.status}`);
     const data=await response.json();
     if(!data||data.vin!==productionVin)throw new Error('No matching archive sequence');
-    const fmt=n=>Number(n).toLocaleString('en-US');
-    const rows=[['E90 M3 Sedan',data.chassis_position,data.chassis_total],[`${data.model_year} model year`,data.year_position,data.year_total],['Matching exterior color',data.exterior_position,data.exterior_total],['Matching exterior & interior',data.combination_position,data.combination_total]];
-    for(const [label,pos,total] of rows){
-      const item=document.createElement('div');
-      const title=document.createElement('div');title.className='pi-label';title.textContent=label;item.append(title);
-      const number=document.createElement('div');number.className='pi-number';item.append(number);
-      if(pos==null||total==null||!Number.isFinite(Number(pos))||!Number.isFinite(Number(total))||Number(pos)<1||Number(total)<Number(pos)){number.textContent='Unavailable';grid.append(item);continue;}
-      number.textContent='#'+fmt(pos)+' ';const small=document.createElement('small');small.textContent='of '+fmt(total);number.append(small);
-      const track=document.createElement('div');track.className='pi-track';const fill=document.createElement('div');fill.className='pi-fill';track.append(fill);item.append(track);grid.append(item);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.width=(100*Number(pos)/Number(total))+'%';}));
-    }
-    if(Number(data.combination_total)>0&&Number(data.chassis_total)>=Number(data.combination_total)){
-      const pct=100*Number(data.combination_total)/Number(data.chassis_total);
-      rarity.textContent=`Configuration rarity: 1 of ${fmt(data.combination_total)} — ${pct.toFixed(2)}% of archived E90 M3 Sedans share this exterior and interior combination.`;rarity.hidden=false;
-    }
+    renderProductionProfile(data, grid, rarity);
     status.textContent='';productionLoaded=true;
   }catch(error){console.error('Production insights:',error);status.textContent='Production insights could not be loaded. Please try again.';retry.hidden=false;}
   finally{productionPending=false;}
