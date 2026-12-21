@@ -1152,6 +1152,8 @@
               <option value="">All Models</option>
               <option value="F80">F80 M3</option>
               <option value="F82">F82 M4</option>
+              <option value="4S93">F82 M4 GTS</option>
+              <option value="3S73">F82 M4 CS</option>
 <option value="F83">F83 M4 Convertible</option>
             </select>
           </div>
@@ -1205,6 +1207,8 @@
             <span class="summary-text" aria-live="polite">
               <span class="chassis-counter" id="counter-F80"><strong>F80 M3:</strong> <span id="count-F80">0</span> of <span id="total-F80">0</span> Vehicle(s)</span>
               <span class="chassis-counter" id="counter-F82"><strong>F82 M4:</strong> <span id="count-F82">0</span> of <span id="total-F82">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-4S93" hidden><strong>F82 M4 GTS:</strong> <span id="count-4S93">0</span> of <span id="total-4S93">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-3S73" hidden><strong>F82 M4 CS:</strong> <span id="count-3S73">0</span> of <span id="total-3S73">0</span> Vehicle(s)</span>
               <span class="chassis-counter" id="counter-F83"><strong>F83 M4 Convertible:</strong> <span id="count-F83">0</span> of <span id="total-F83">0</span> Vehicle(s)</span>
             </span>
             <div id="active-filters" class="active-filters-inline"></div>
@@ -2243,7 +2247,7 @@
     }
 
     function removeFilter(field) {
-      if (field === "chassis") document.getElementById("model-select").value = "";
+      if (field === "chassis") { document.getElementById("model-select").value = ""; handleModelChange(); }
       const input = document.querySelector(`.filter-input[data-field="${field}"]`);
       if (input) input.value = "";
       applyFilters();
@@ -2273,6 +2277,9 @@
 
     function clearAllFilters() {
       document.getElementById("model-select").value = "";
+      const url = new URL(location.href);
+      url.searchParams.delete("chassis");
+      history.replaceState(null, "", url.toString());
       document.querySelectorAll(".filter-input").forEach(input => {
         input.value = "";
       });
@@ -2296,7 +2303,7 @@
         const chip = document.createElement("span");
         chip.className = "filter-chip";
         chip.innerHTML = `
-          <span>${escapeHtml(field)}: ${escapeHtml(value)}</span>
+          <span>${escapeHtml(field === "chassis" ? "Model" : field)}: ${escapeHtml(field === "chassis" ? ({"4S93":"F82 M4 GTS","3S73":"F82 M4 CS"}[value] || value) : value)}</span>
           <span class="filter-chip-remove" data-field="${escapeHtml(field)}">×</span>
         `;
         activeFiltersContainer.appendChild(chip);
@@ -2420,6 +2427,12 @@
       updateSortIndicators();
     }
 
+    function matchesModelSelection(vehicle, selection) {
+      return ["4S93", "3S73"].includes(selection)
+        ? vehicle.model === "F82" && vehicle.modelCode === selection
+        : vehicle.model === selection;
+    }
+
     function applyFilters() {
       syncDatasetDropdown();
       const filters = getActiveFilters();
@@ -2428,7 +2441,7 @@
       filteredVehicles = vehicles.filter(vehicle => {
         for (const field in filters) {
           if (field === "chassis") {
-            if (vehicle.model !== filters[field]) return false;
+            if (!matchesModelSelection(vehicle, filters[field])) return false;
             continue;
           }
           if (field === "packages") {
@@ -2451,10 +2464,10 @@
       filteredVehicles = applyCurrentSort(filteredVehicles);
       visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
 
-      for (const chassis of ["F80", "F82", "F83"]) {
-        document.getElementById(`counter-${chassis}`).hidden = Boolean(filters.chassis && filters.chassis !== chassis);
-        document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => v.model === chassis).length.toLocaleString("en-US");
-        document.getElementById(`count-${chassis}`).textContent = filteredVehicles.filter(v => v.model === chassis).length.toLocaleString("en-US");
+      for (const chassis of ["F80", "F82", "F83", "4S93", "3S73"]) {
+        document.getElementById(`counter-${chassis}`).hidden = filters.chassis ? filters.chassis !== chassis : ["4S93", "3S73"].includes(chassis);
+        document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => matchesModelSelection(v, chassis)).length.toLocaleString("en-US");
+        document.getElementById(`count-${chassis}`).textContent = filteredVehicles.filter(v => matchesModelSelection(v, chassis)).length.toLocaleString("en-US");
       }
       renderTable(filteredVehicles);
       updateSelectionCount();
@@ -3574,6 +3587,7 @@
       const vehicle = buildVehicle(row);
       const editionCode = String(record.model_code || "").trim().toUpperCase();
       const editionName = String(record.model || "").toUpperCase();
+      vehicle.modelCode = editionCode;
       const editionImages = f82EditionImages[editionCode] || (editionName.includes("GTS") ? f82EditionImages["4S93"] : /\bCS\b/.test(editionName) ? f82EditionImages["3S73"] : null);
       const paintCode = String(record.paint_code || vehicle.exteriorCode || "").trim().toUpperCase();
       // Standard F82 Pre-LCI: use the authoritative Supabase paint code.
@@ -3608,7 +3622,7 @@
       currentCsvFile = getCsvFileFromUrl();
       if (currentCsvFile !== "ALL_YEARS" && !F8X_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
       const requestedModel = new URLSearchParams(location.search).get("chassis");
-      document.getElementById("model-select").value = ["F80", "F82", "F83"].includes(requestedModel) ? requestedModel : "";
+      document.getElementById("model-select").value = ["F80", "F82", "F83", "4S93", "3S73"].includes(requestedModel) ? requestedModel : "";
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
       table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading F80 / F82 / F83 inventory from Supabase...</div></div>';
