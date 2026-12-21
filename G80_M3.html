@@ -2476,8 +2476,15 @@ function matchesInteriorFilter(vehicle, rawFilter) {
             continue;
           }
 
-          const value = getVehicleFieldText(vehicle, field);
-          if (!matchesFilter(value, filters[field])) return false;
+          if (field === "interior") {
+  if (!matchesInteriorFilter(vehicle, filters[field])) {
+    return false;
+  }
+  continue;
+}
+
+const value = getVehicleFieldText(vehicle, field);
+if (!matchesFilter(value, filters[field])) return false;
         }
         return true;
       });
