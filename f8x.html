@@ -3484,6 +3484,19 @@
       const editionName = String(record.model || "").toUpperCase();
       const editionImages = f82EditionImages[editionCode] || (editionName.includes("GTS") ? f82EditionImages["4S93"] : /\bCS\b/.test(editionName) ? f82EditionImages["3S73"] : null);
       const paintCode = String(record.paint_code || vehicle.exteriorCode || "").trim().toUpperCase();
+      // Standard F82 Pre-LCI: use the authoritative Supabase paint code.
+      if (editionCode === "3R93") {
+        const color = f82ExteriorColors[paintCode];
+        if (color) {
+          vehicle.exteriorCode = paintCode;
+          vehicle.exteriorData = {...vehicle.exteriorData, ...color};
+        } else if (record.paint_code) {
+          vehicle.exteriorCode = paintCode;
+          vehicle.exteriorData = {...vehicle.exteriorData,
+            name: record.exterior_color || paintCode,
+            rgb: "150,150,150"};
+        }
+      }
       const matchingPaint = Object.keys(defaultColors).find(code => defaultColors[code].name === vehicle.exteriorData.name);
       const editionImage = editionImages && (editionImages[paintCode] || editionImages[matchingPaint]);
       if (vehicle.model === "F82" && editionImage) vehicle.exteriorData = {...vehicle.exteriorData, image: editionImage};
