@@ -2198,7 +2198,23 @@
           return "";
       }
     }
+function matchesInteriorFilter(vehicle, rawFilter) {
+  const interiorName =
+    vehicle.interiorData?.description ||
+    vehicle.interior ||
+    "";
 
+  const interiorCode = vehicle.interiorCode || "";
+
+  const primaryName = interiorName.replace(
+    /[/:]\s*Black\b/gi, ""
+  );
+
+  return matchesFilter(
+    `${primaryName} ${interiorCode}`,
+    rawFilter
+  );
+}
     function matchesFilter(text, rawFilter) {
       const cellText = normalize(text);
       const parts = String(rawFilter || "")
