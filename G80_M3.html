@@ -3619,14 +3619,9 @@
         const rows = (await Promise.all(years.map(fetchG80Year))).flat();
         if (requestId !== g80RequestId) return;
         vehicles = rows.map(supabaseG80ToVehicle);
-        filteredVehicles = applyCurrentSort([...vehicles]);
-        visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
         selectedVehicles.clear();
         document.getElementById("total-count").textContent = vehicles.length;
-        document.getElementById("count").textContent = vehicles.length;
-        renderTable(filteredVehicles);
-        updateCharts();
-        updateSortIndicators();
+        applyFilters();
       } catch (err) {
         if (requestId !== g80RequestId) return;
         console.error("G80 Supabase load failed:", err);
