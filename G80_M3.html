@@ -1489,7 +1489,7 @@
     const packagePrices2009 = {};
 
     function normalize(text) {
-      return (text || "").toLowerCase().trim();
+      return String(text ?? "").toLowerCase().trim();
     }
 
     function escapeHtml(value) {
