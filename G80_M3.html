@@ -2170,8 +2170,13 @@
           const colorCode = vehicle.exteriorCode || "";
           return `${colorName} ${colorCode}`;
         }
-        case "interior":
-          return `${vehicle.interior || ""} ${vehicle.interiorCode || ""} ${vehicle.interiorData.description || ""}`;
+       case "interior": {
+       const interiorName = vehicle.interiorData?.description || vehicle.interior || "";
+       const rawCode = String(vehicle.interiorCode || "").trim();
+       const interiorCode = /^[A-Z0-9]{4}$/i.test(rawCode) ? rawCode : "";
+        return `${interiorName} ${interiorCode}`;
+      }
+ 
         case "year":
           return vehicle.year || "";
         case "vin":
