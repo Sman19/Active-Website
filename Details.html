@@ -150,20 +150,20 @@
     .loading-page,.error-page{padding:70px 30px;text-align:center}.spinner{width:48px;height:48px;border:4px solid #e4e7eb;border-top-color:var(--red);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 18px}@keyframes spin{to{transform:rotate(360deg)}}
     #content{display:none}.hero{position:relative;min-height:500px;display:flex;align-items:center;justify-content:center;padding:45px 80px 36px;background:#f2f4f5}.hero img{width:min(900px,78%);height:390px;object-fit:contain;filter:drop-shadow(0 18px 10px rgba(0,0,0,.13))}
     /* G80 only: enlarge the vehicle photo while preserving the E90 layout. */
-    .hero.g80-hero{overflow:hidden}
+    .hero.g80-hero{overflow:hidden;min-height:540px}.hero.g80-hero #vehicleImage{width:min(990px,84%);height:430px}
     .hero.java-green-hero{background:#fff}
     .hero.java-green-hero #vehicleImage{filter:none}
     .hero.g80-hero #vehicleImage{transform:scale(1.30);transform-origin:center center}
-    @media(max-width:720px){.hero.g80-hero #vehicleImage{transform:scale(1.12)}}
+    @media(max-width:720px){.hero.g80-hero #vehicleImage{transform:scale(1.12);width:100%;height:275px}}
 
     .hero-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border:1px solid #cbd1d6;border-radius:50%;background:#fff;color:#374151;font-size:26px;cursor:pointer;box-shadow:0 2px 8px #0002}
     .hero-arrow:hover{background:#e5e7eb}.hero-prev{left:20px}.hero-next{right:20px}
     .hero-dots{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
     .hero-dots button{width:12px;height:12px;padding:0;border:1px solid #64748b;border-radius:50%;background:#fff;cursor:pointer}.hero-dots button[aria-current="true"]{background:#374151}
     .hero-dots .hero-dot-group{display:flex;flex-direction:column;align-items:center;gap:6px}.hero-dot-group + .hero-dot-group{border-left:1px solid #cbd1d6;padding-left:18px;margin-left:8px}.hero-dot-label{font-size:11px;font-weight:650;color:#64748b}.hero-dot-buttons{display:flex;gap:10px}.hero.interior-slide #vehicleImage{transform:none;filter:none}.hero.interior-slide{background:#fff}
-    .hero.g80-hero:has(.hero-dots:not([hidden])){padding-bottom:110px;min-height:574px}
+    .hero.g80-hero:has(.hero-dots:not([hidden])){padding-bottom:135px;min-height:650px}
     .hero.g80-hero .hero-dots{bottom:36px}
-    @media(max-width:720px){.hero.g80-hero:has(.hero-dots:not([hidden])){min-height:390px;padding-bottom:100px}.hero.g80-hero .hero-dots{bottom:36px}}
+    @media(max-width:720px){.hero.g80-hero:has(.hero-dots:not([hidden])){min-height:430px;padding-bottom:110px}.hero.g80-hero .hero-dots{bottom:36px}}
     .hero-arrow[hidden],.hero-dots[hidden]{display:none!important}
     @media(max-width:720px){.hero-prev{left:8px}.hero-next{right:8px}.hero-arrow{width:34px;height:34px}}
     .hero-note{position:absolute;right:20px;bottom:15px;color:#999;font-size:13px}.section{scroll-margin-top:145px;padding:38px 7% 48px;border-bottom:1px solid #edf0f2}.heading{margin:0 0 25px;font-size:24px;letter-spacing:.04em;font-weight:650}
@@ -1454,12 +1454,17 @@ function renderG80(row){
   const exteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
   const upholsteryCode=String(interiorCode||"").match(/^[A-Z0-9]{4}/i)?.[0]?.toUpperCase();
   const hasBuckets=codes.some(c=>/^(?:S)?0?48C(?:A)?$/i.test(c));
+  const interiorName=["VAHZ","VBHZ"].includes(upholsteryCode)?"Fiona Red":"Silverstone";
   const interiorImages=hasBuckets&&["X3IA","LKIA"].includes(upholsteryCode)?[
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%201%20SIlverstone%20Carbon%20Buckets%20.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%203%20Silverstone%20Carbon%20Bucket%20Seats.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%202%20Silver%20Carbon%20Buckets.webp"
+  ]:hasBuckets&&["VAHZ","VBHZ"].includes(upholsteryCode)?[
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%20Fiona%20Red%20M%20Carbon%20Buckets.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%203%20Fiona%20Red%20M%20Carbon%20Buckets.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%202%20Fiona%20Red%20M%20Carbon%20Buckets.webp"
   ]:[];
-  const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?["Front angle","Original exterior view","Front view","Rear angle"][i]:"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`Silverstone carbon bucket seats — view ${[1,3,2][i]}`}))];
+  const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?["Front angle","Original exterior view","Front view","Rear angle"][i]:"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`${interiorName} carbon bucket seats — view ${[1,3,2][i]}`}))];
   const hero=car.closest(".hero");
   hero?.classList.toggle("java-green-hero",["P7V","P9B"].includes(paintCode));
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
@@ -1471,7 +1476,7 @@ function renderG80(row){
     const item=images[slide];
     hero?.classList.toggle("interior-slide",item.group==="Interior");
     car.onerror=()=>{car.style.display="none";if(note)note.textContent=`Vehicle image failed to load (${item.label})`;};
-    car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"?"Representative Silverstone carbon bucket seat interior":"Image represents configured vehicle";};
+    car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"?`Representative ${interiorName} carbon bucket seat interior`:"Image represents configured vehicle";};
     car.alt=`BMW M3 — ${item.label}`;
     car.style.display="block";car.src=item.url;
     Array.from(dots.querySelectorAll("button")).forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
