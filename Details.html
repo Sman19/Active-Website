@@ -161,6 +161,9 @@
     .hero-dots{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
     .hero-dots button{width:12px;height:12px;padding:0;border:1px solid #64748b;border-radius:50%;background:#fff;cursor:pointer}.hero-dots button[aria-current="true"]{background:#374151}
     .hero-dots .hero-dot-group{display:flex;flex-direction:column;align-items:center;gap:6px}.hero-dot-group + .hero-dot-group{border-left:1px solid #cbd1d6;padding-left:18px;margin-left:8px}.hero-dot-label{font-size:11px;font-weight:650;color:#64748b}.hero-dot-buttons{display:flex;gap:10px}.hero.interior-slide #vehicleImage{transform:none;filter:none}.hero.interior-slide{background:#fff}
+    .hero.g80-hero:has(.hero-dots:not([hidden])){padding-bottom:110px;min-height:574px}
+    .hero.g80-hero .hero-dots{bottom:36px}
+    @media(max-width:720px){.hero.g80-hero:has(.hero-dots:not([hidden])){min-height:390px;padding-bottom:100px}.hero.g80-hero .hero-dots{bottom:36px}}
     .hero-arrow[hidden],.hero-dots[hidden]{display:none!important}
     @media(max-width:720px){.hero-prev{left:8px}.hero-next{right:8px}.hero-arrow{width:34px;height:34px}}
     .hero-note{position:absolute;right:20px;bottom:15px;color:#999;font-size:13px}.section{scroll-margin-top:145px;padding:38px 7% 48px;border-bottom:1px solid #edf0f2}.heading{margin:0 0 25px;font-size:24px;letter-spacing:.04em;font-weight:650}
