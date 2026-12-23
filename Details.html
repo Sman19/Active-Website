@@ -153,6 +153,13 @@
     .hero.g80-hero{overflow:hidden}
     .hero.g80-hero #vehicleImage{transform:scale(1.30);transform-origin:center center}
     @media(max-width:720px){.hero.g80-hero #vehicleImage{transform:scale(1.12)}}
+
+    .hero-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border:1px solid #cbd1d6;border-radius:50%;background:#fff;color:#374151;font-size:26px;cursor:pointer;box-shadow:0 2px 8px #0002}
+    .hero-arrow:hover{background:#e5e7eb}.hero-prev{left:20px}.hero-next{right:20px}
+    .hero-dots{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
+    .hero-dots button{width:12px;height:12px;padding:0;border:1px solid #64748b;border-radius:50%;background:#fff;cursor:pointer}.hero-dots button[aria-current="true"]{background:#374151}
+    .hero-arrow[hidden],.hero-dots[hidden]{display:none!important}
+    @media(max-width:720px){.hero-prev{left:8px}.hero-next{right:8px}.hero-arrow{width:34px;height:34px}}
     .hero-note{position:absolute;right:20px;bottom:15px;color:#999;font-size:13px}.section{scroll-margin-top:145px;padding:38px 7% 48px;border-bottom:1px solid #edf0f2}.heading{margin:0 0 25px;font-size:24px;letter-spacing:.04em;font-weight:650}
     .two-col{display:grid;grid-template-columns:minmax(0,2fr) minmax(290px,.85fr);gap:65px}.bar{padding:10px 16px;border-radius:5px;background:#eceff2;font-size:13px;font-weight:850;letter-spacing:.11em}
     .summary-row{display:grid;grid-template-columns:1fr auto;gap:20px;padding:15px 16px;border-bottom:1px solid var(--line);color:#4a5561}.summary-row strong{font-weight:750}.summary-row.total{color:var(--red);font-weight:850}
@@ -285,6 +292,9 @@
       <div class="detail-panel" id="detailPanel">
         <section class="hero">
           <img id="vehicleImage" alt="BMW M3">
+          <button type="button" id="heroPrev" class="hero-arrow hero-prev" aria-label="Previous exterior image" hidden>‹</button>
+          <button type="button" id="heroNext" class="hero-arrow hero-next" aria-label="Next exterior image" hidden>›</button>
+          <div id="heroDots" class="hero-dots" aria-label="Exterior image selection" hidden></div>
           <div class="hero-note">Image represents configured vehicle</div>
         </section>
 
@@ -1414,7 +1424,7 @@ function renderG80(row){
   document.getElementById("interiorImage").style.background="#e6e8eb";
   const car=document.getElementById("vehicleImage");
   car.closest(".hero")?.classList.add("g80-hero");
-  const paintCode=codeOf(exterior);
+  const paintCode=[codeOf(exterior),String(row["Paint Code"]||"").trim().toUpperCase(),String(exterior||"").trim().match(/^([A-Z0-9]{3})(?:\s|[-–—:]|$)/i)?.[1]?.toUpperCase(),Object.keys(G80_COLORS).find(k=>G80_COLORS[k].name.trim().toLowerCase()===String(exterior||"").trim().toLowerCase())].find(k=>k&&G80_COLORS[k])||codeOf(exterior);
   const g80Color=G80_COLORS[paintCode];
   const image=g80Color?.image||raw(["Vehicle Image","Image URL","Photo URL","Exterior Image"])||lookup("Vehicle Image","Image URL","Photo URL")||"";
   if(g80Color?.rgb)document.getElementById("exteriorSwatch").style.background=`rgb(${g80Color.rgb})`;
@@ -1434,8 +1444,28 @@ function renderG80(row){
   }
   if(g80Interior?.description)set("interiorText",`${interiorCode} - ${g80Interior.description}`);
   else if(is2024_43AY&&G80_2024_43AY.interior[interiorCode])set("interiorText",`${interiorCode} - ${G80_2024_43AY.interior[interiorCode][0]}`);
-  if(image&&/^https:\/\//i.test(image)){car.src=image;car.style.display="block";}
-  else {car.style.display="none";const note=document.querySelector(".hero-note");if(note)note.textContent="G80 vehicle image not yet available";}
+  const javaGreenImages = ["https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front%20Angle.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Back%20Angle.webp"];
+  const images = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
+  const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
+  const note=document.querySelector(".hero-note");
+  let slide=0;
+  const showSlide=(index)=>{
+    slide=(index+images.length)%images.length;
+    const url=images[slide];
+    car.onerror=()=>{car.style.display="none";if(note)note.textContent=`Vehicle image failed to load (${paintCode})`;};
+    car.onload=()=>{car.style.display="block";if(note)note.textContent="Image represents configured vehicle";};
+    car.alt=images.length>1?`BMW M3 — ${["Front angle","Front view","Rear angle"][slide]}`:"BMW M3";
+    car.style.display="block";car.src=url;
+    Array.from(dots.children).forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
+  };
+  prev.hidden=next.hidden=dots.hidden=images.length<2;
+  dots.replaceChildren();
+  if(images.length>1){
+    images.forEach((url,i)=>{const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",["Front angle","Front view","Rear angle"][i]);dot.onclick=()=>showSlide(i);dots.appendChild(dot);});
+    prev.onclick=()=>showSlide(slide-1);next.onclick=()=>showSlide(slide+1);
+  }
+  if(images.length)showSlide(0);
+  else {car.style.display="none";if(note)note.textContent="G80 vehicle image not yet available";}
   const dg=document.getElementById("detailsGrid");dg.innerHTML="";
   [["VIN",vin],["Model Year",year],["Model",model],["Model Code",raw(["Model Code","Type Code"])],["Production Date",production],["Exterior",exterior],["Interior",interior],["Country",raw(["Country","Market","Destination Country"])||"—"]].forEach(x=>dg.appendChild(detail(...x)));
   set("commentsText",raw(["Comments","Notes","COMMENTS"])||lookup("Notes","COMMENTS")||"No comments entered.");
@@ -1756,6 +1786,7 @@ function mapSupabaseDetailsRow(record){
   assign("Comments",record.comments);
   assign("Invoice",record.invoice_url);
   assign("Exterior",record.exterior_color);
+  assign("Paint Code",record.paint_code);
   assign("Interior",record.interior_color);
   assign("Packages",record.package_codes);
   assign("MSRP",record.msrp);
