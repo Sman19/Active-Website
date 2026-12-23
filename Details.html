@@ -1457,7 +1457,7 @@ function renderG80(row){
   const interiorImages=hasBuckets&&["X3IA","LKIA"].includes(upholsteryCode)?[
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%201%20SIlverstone%20Carbon%20Buckets%20.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%203%20Silverstone%20Carbon%20Bucket%20Seats.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%202%20Silverstone%20Carbon%20Buckets.webp"
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%202%20Silver%20Carbon%20Buckets.webp"
   ]:[];
   const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?["Front angle","Original exterior view","Front view","Rear angle"][i]:"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`Silverstone carbon bucket seats — view ${[1,3,2][i]}`}))];
   const hero=car.closest(".hero");
