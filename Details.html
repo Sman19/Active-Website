@@ -151,6 +151,8 @@
     #content{display:none}.hero{position:relative;min-height:500px;display:flex;align-items:center;justify-content:center;padding:45px 80px 36px;background:#f2f4f5}.hero img{width:min(900px,78%);height:390px;object-fit:contain;filter:drop-shadow(0 18px 10px rgba(0,0,0,.13))}
     /* G80 only: enlarge the vehicle photo while preserving the E90 layout. */
     .hero.g80-hero{overflow:hidden}
+    .hero.java-green-hero{background:#fff}
+    .hero.java-green-hero #vehicleImage{filter:none}
     .hero.g80-hero #vehicleImage{transform:scale(1.30);transform-origin:center center}
     @media(max-width:720px){.hero.g80-hero #vehicleImage{transform:scale(1.12)}}
 
@@ -1444,8 +1446,9 @@ function renderG80(row){
   }
   if(g80Interior?.description)set("interiorText",`${interiorCode} - ${g80Interior.description}`);
   else if(is2024_43AY&&G80_2024_43AY.interior[interiorCode])set("interiorText",`${interiorCode} - ${G80_2024_43AY.interior[interiorCode][0]}`);
-  const javaGreenImages = ["https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front%20Angle.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Back%20Angle.webp"];
+  const javaGreenImages = ["https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front%20Angle.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20M3%20Java%20Green%20Metallic.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Back%20Angle.webp"];
   const images = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
+  car.closest(".hero")?.classList.toggle("java-green-hero",images.length>1);
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
   const note=document.querySelector(".hero-note");
   let slide=0;
@@ -1454,14 +1457,14 @@ function renderG80(row){
     const url=images[slide];
     car.onerror=()=>{car.style.display="none";if(note)note.textContent=`Vehicle image failed to load (${paintCode})`;};
     car.onload=()=>{car.style.display="block";if(note)note.textContent="Image represents configured vehicle";};
-    car.alt=images.length>1?`BMW M3 — ${["Front angle","Front view","Rear angle"][slide]}`:"BMW M3";
+    car.alt=images.length>1?`BMW M3 — ${["Original exterior view","Front angle","Front view","Rear angle"][slide]}`:"BMW M3";
     car.style.display="block";car.src=url;
     Array.from(dots.children).forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
   };
   prev.hidden=next.hidden=dots.hidden=images.length<2;
   dots.replaceChildren();
   if(images.length>1){
-    images.forEach((url,i)=>{const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",["Front angle","Front view","Rear angle"][i]);dot.onclick=()=>showSlide(i);dots.appendChild(dot);});
+    images.forEach((url,i)=>{const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",["Original exterior view","Front angle","Front view","Rear angle"][i]);dot.onclick=()=>showSlide(i);dots.appendChild(dot);});
     prev.onclick=()=>showSlide(slide-1);next.onclick=()=>showSlide(slide+1);
   }
   if(images.length)showSlide(0);
