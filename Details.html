@@ -1462,7 +1462,7 @@ function renderG80(row){
   ]:hasBuckets&&["VAHZ","VBHZ"].includes(upholsteryCode)?[
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%20Fiona%20Red%20M%20Carbon%20Buckets.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%203%20Fiona%20Red%20M%20Carbon%20Buckets.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/blob/9f3e76e8524e715f99b23508207ae709ae6fc2e6/Interior%204%20Fiona%20Red%20Carbon%20Buckets.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/9f3e76e8524e715f99b23508207ae709ae6fc2e6/Interior%204%20Fiona%20Red%20Carbon%20Buckets.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%202%20Fiona%20Red%20M%20Carbon%20Buckets.webp"
   ]:[];
   const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?["Front angle","Original exterior view","Front view","Rear angle"][i]:"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`${interiorName} carbon bucket seats — view ${[1,3,2][i]}`}))];
