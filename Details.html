@@ -160,6 +160,7 @@
     .hero-arrow:hover{background:#e5e7eb}.hero-prev{left:20px}.hero-next{right:20px}
     .hero-dots{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
     .hero-dots button{width:12px;height:12px;padding:0;border:1px solid #64748b;border-radius:50%;background:#fff;cursor:pointer}.hero-dots button[aria-current="true"]{background:#374151}
+    .hero-dots .hero-dot-group{display:flex;flex-direction:column;align-items:center;gap:6px}.hero-dot-group + .hero-dot-group{border-left:1px solid #cbd1d6;padding-left:18px;margin-left:8px}.hero-dot-label{font-size:11px;font-weight:650;color:#64748b}.hero-dot-buttons{display:flex;gap:10px}.hero.interior-slide #vehicleImage{transform:none;filter:none}.hero.interior-slide{background:#fff}
     .hero-arrow[hidden],.hero-dots[hidden]{display:none!important}
     @media(max-width:720px){.hero-prev{left:8px}.hero-next{right:8px}.hero-arrow{width:34px;height:34px}}
     .hero-note{position:absolute;right:20px;bottom:15px;color:#999;font-size:13px}.section{scroll-margin-top:145px;padding:38px 7% 48px;border-bottom:1px solid #edf0f2}.heading{margin:0 0 25px;font-size:24px;letter-spacing:.04em;font-weight:650}
@@ -1447,24 +1448,42 @@ function renderG80(row){
   if(g80Interior?.description)set("interiorText",`${interiorCode} - ${g80Interior.description}`);
   else if(is2024_43AY&&G80_2024_43AY.interior[interiorCode])set("interiorText",`${interiorCode} - ${G80_2024_43AY.interior[interiorCode][0]}`);
   const javaGreenImages = ["https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front%20Angle.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20M3%20Java%20Green%20Metallic.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Back%20Angle.webp"];
-  const images = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
-  car.closest(".hero")?.classList.toggle("java-green-hero",images.length>1);
+  const exteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
+  const upholsteryCode=String(interiorCode||"").match(/^[A-Z0-9]{4}/i)?.[0]?.toUpperCase();
+  const hasBuckets=codes.some(c=>/^(?:S)?0?48C(?:A)?$/i.test(c));
+  const interiorImages=hasBuckets&&["X3IA","LKIA"].includes(upholsteryCode)?[
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%201%20SIlverstone%20Carbon%20Buckets%20.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%203%20Silverstone%20Carbon%20Bucket%20Seats.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%202%20Silverstone%20Carbon%20Buckets.webp"
+  ]:[];
+  const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?["Front angle","Original exterior view","Front view","Rear angle"][i]:"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`Silverstone carbon bucket seats — view ${[1,3,2][i]}`}))];
+  const hero=car.closest(".hero");
+  hero?.classList.toggle("java-green-hero",["P7V","P9B"].includes(paintCode));
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
   const note=document.querySelector(".hero-note");
+  prev.setAttribute("aria-label","Previous vehicle image");next.setAttribute("aria-label","Next vehicle image");dots.setAttribute("aria-label","Vehicle image selection");
   let slide=0;
   const showSlide=(index)=>{
     slide=(index+images.length)%images.length;
-    const url=images[slide];
-    car.onerror=()=>{car.style.display="none";if(note)note.textContent=`Vehicle image failed to load (${paintCode})`;};
-    car.onload=()=>{car.style.display="block";if(note)note.textContent="Image represents configured vehicle";};
-    car.alt=images.length>1?`BMW M3 — ${["Original exterior view","Front angle","Front view","Rear angle"][slide]}`:"BMW M3";
-    car.style.display="block";car.src=url;
-    Array.from(dots.children).forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
+    const item=images[slide];
+    hero?.classList.toggle("interior-slide",item.group==="Interior");
+    car.onerror=()=>{car.style.display="none";if(note)note.textContent=`Vehicle image failed to load (${item.label})`;};
+    car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"?"Representative Silverstone carbon bucket seat interior":"Image represents configured vehicle";};
+    car.alt=`BMW M3 — ${item.label}`;
+    car.style.display="block";car.src=item.url;
+    Array.from(dots.querySelectorAll("button")).forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
   };
   prev.hidden=next.hidden=dots.hidden=images.length<2;
   dots.replaceChildren();
   if(images.length>1){
-    images.forEach((url,i)=>{const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",["Original exterior view","Front angle","Front view","Rear angle"][i]);dot.onclick=()=>showSlide(i);dots.appendChild(dot);});
+    for(const group of ["Exterior","Interior"]){
+      if(!images.some(item=>item.group===group))continue;
+      const wrapper=document.createElement("div");wrapper.className="hero-dot-group";
+      if(interiorImages.length){const label=document.createElement("span");label.className="hero-dot-label";label.textContent=group;wrapper.appendChild(label);}
+      const buttons=document.createElement("div");buttons.className="hero-dot-buttons";
+      images.forEach((item,i)=>{if(item.group!==group)return;const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",item.label);dot.onclick=()=>showSlide(i);buttons.appendChild(dot);});
+      wrapper.appendChild(buttons);dots.appendChild(wrapper);
+    }
     prev.onclick=()=>showSlide(slide-1);next.onclick=()=>showSlide(slide+1);
   }
   if(images.length)showSlide(0);
