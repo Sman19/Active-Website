@@ -1611,10 +1611,46 @@
     "name": "Violet Blue II",
     "rgb": "64,66,133",
     "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Violet%20Blue%202.webp"
+  },
+  {
+    "code": "P5E",
+    "name": "Frozen Red II Metallic",
+    "rgb": "145,38,48",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Frozen%20Red%20Metallic.webp"
+  },
+  {
+    "code": "",
+    "name": "Hellrot",
+    "rgb": "207,32,36",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/f0e5390ea04b118038cc3346ba2a78eb0e68de77/F82%20M4%20Hellrot.webp"
+  },
+  {
+    "code": "P6U",
+    "name": "Grigio Medio",
+    "rgb": "125,128,129",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/f0e5390ea04b118038cc3346ba2a78eb0e68de77/F82%20M4%20Grigio%20Medio.webp"
+  },
+  {
+    "code": "381",
+    "name": "Le Mans Blue Metallic",
+    "rgb": "31,63,125",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/f0e5390ea04b118038cc3346ba2a78eb0e68de77/F82%20M4%20Le%20Mans%20blue%20met..webp"
+  },
+  {
+    "code": "",
+    "name": "Monte Carlo Blue Metallic",
+    "rgb": "30,92,160",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/f0e5390ea04b118038cc3346ba2a78eb0e68de77/F82%20M4%20Monte%20Carlo%20Blue%20Met..webp"
+  },
+  {
+    "code": "379",
+    "name": "Velvet Blue Metallic",
+    "rgb": "57,51,105",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/f0e5390ea04b118038cc3346ba2a78eb0e68de77/F82%20M4%20379%20Velvet%20Blue%20metallic.webp"
   }
 ];
     function f82PaintNameKey(value) {
-      return String(value || "").replace(/^[A-Z0-9]{3}\s*-\s*/i, "").replace(/^IND\.\s*/i, "").toLowerCase().replace(/gray/g,"grey").replace(/\b2\b/g,"ii").replace(/[^a-z0-9]/g, "");
+      return String(value || "").replace(/^[A-Z0-9]{3}\s*-\s*/i, "").replace(/^IND\.\s*/i, "").toLowerCase().replace(/gray/g,"grey").replace(/\b2\b/g,"ii").replace(/\bmet\.?$/g,"metallic").replace(/\bfrozen red(?: ii)?\b/g,"frozen red").replace(/\bhellrot(?: red)?\b/g,"hellrot").replace(/\bmonte carlo blue(?: metallic)?\b/g,"monte carlo blue").replace(/[^a-z0-9]/g, "");
     }
     for (const paint of f82SpecialPaintPhotos) {
       if (!paint.code) continue;
@@ -1626,7 +1662,7 @@
     const defaultInteriors = {
   "CSAT": {
     "description": "Carbonstructure Anthracite/Black Cloth/Leather",
-    "image": "",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/c4bc13f9621383f717cae09c8e15e3851df4ba12/Anthracite%20Fabric%20F82%20M4.webp",
     "color": "#343434"
   },
   "LKA9": {
@@ -1641,7 +1677,7 @@
   },
   "LKJR": {
     "description": "Sonoma Beige Extended Merino Leather",
-    "image": "",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/c4bc13f9621383f717cae09c8e15e3851df4ba12/Sonoma%20Beige%20merino%20leather.webp",
     "color": "#bba58a"
   },
   "LKSW": {
@@ -1661,7 +1697,7 @@
   },
   "X3JR": {
     "description": "Sonoma Beige Full Merino Leather",
-    "image": "",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/c4bc13f9621383f717cae09c8e15e3851df4ba12/Sonoma%20Beige%20merino%20leather.webp",
     "color": "#bba58a"
   },
   "X3SW": {
