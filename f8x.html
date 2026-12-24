@@ -1429,6 +1429,200 @@
   }
 };
 
+
+    // F82 supplied paint photos; RGB values are illustrative estimates, not measured paint samples.
+    const f82SpecialPaintPhotos = [
+  {
+    "code": "P6M",
+    "name": "Grigio Telesto Pearl",
+    "rgb": "105,105,108",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M3%20Grigio%20Telesto%20Pearl.webp"
+  },
+  {
+    "code": "S03",
+    "name": "Ruby Red II",
+    "rgb": "104,24,43",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M3%20Ruby%20Red%20II.webp"
+  },
+  {
+    "code": "399",
+    "name": "Atlantis Blue Metallic",
+    "rgb": "25,125,150",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Atlantis%20Blue%20Met..webp"
+  },
+  {
+    "code": "S34",
+    "name": "Azurite Black Metallic",
+    "rgb": "22,30,49",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Azurite%20Black%20Met.%20.webp"
+  },
+  {
+    "code": "",
+    "name": "Barbera Red Metallic",
+    "rgb": "99,42,54",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Barbera%20Red%20Met..webp"
+  },
+  {
+    "code": "X08",
+    "name": "Champagne Quartz Metallic",
+    "rgb": "155,143,125",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Champagne%20Quartz%20Metallic.webp"
+  },
+  {
+    "code": "337",
+    "name": "Dakar Yellow II",
+    "rgb": "245,218,105",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Dakar%20Yellow%20II.webp"
+  },
+  {
+    "code": "283",
+    "name": "Daytona Violet Metallic",
+    "rgb": "77,53,105",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Daytona%20Violet%20Metallic.webp"
+  },
+  {
+    "code": "P6H",
+    "name": "Fashion Grey",
+    "rgb": "155,151,143",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Fashion%20Grey%20.webp"
+  },
+  {
+    "code": "U90",
+    "name": "Ferrari Red",
+    "rgb": "218,31,37",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Ferrari%20Red.webp"
+  },
+  {
+    "code": "",
+    "name": "Fire Orange II",
+    "rgb": "238,88,25",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Fire%20Orange%20II%20.webp"
+  },
+  {
+    "code": "U91",
+    "name": "Frozen Black Metallic",
+    "rgb": "36,37,39",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Frozen%20Black%20Metallic%20.webp"
+  },
+  {
+    "code": "X16",
+    "name": "Frozen Brilliant White Metallic",
+    "rgb": "230,230,225",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Frozen%20Brilliant%20White%20Metallic.webp"
+  },
+  {
+    "code": "X18",
+    "name": "Frozen Silver Metallic",
+    "rgb": "166,171,175",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Frozen%20Silver%20Metallic.webp"
+  },
+  {
+    "code": "405",
+    "name": "Imola Red II",
+    "rgb": "175,23,38",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Imola%20Red%20II.webp"
+  },
+  {
+    "code": "W14",
+    "name": "Java Green Metallic",
+    "rgb": "73,153,45",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Java%20green%20metallic.webp"
+  },
+  {
+    "code": "448",
+    "name": "Laguna Seca Blue",
+    "rgb": "38,151,190",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Laguna%20Seca%20Blue.webp"
+  },
+  {
+    "code": "",
+    "name": "Macao Blue Metallic",
+    "rgb": "55,55,78",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Macao%20Blue%20Metallic.webp"
+  },
+  {
+    "code": "B39",
+    "name": "Mineral Grey Metallic",
+    "rgb": "83,86,89",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Mineral%20Gray%20Metallic.webp"
+  },
+  {
+    "code": "A96",
+    "name": "Mineral White Metallic",
+    "rgb": "235,234,230",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Mineral%20White%20Metallic.webp"
+  },
+  {
+    "code": "",
+    "name": "Papaya Orange",
+    "rgb": "239,111,30",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Paypaya%20Orange.webp"
+  },
+  {
+    "code": "",
+    "name": "Moonstone Metallic",
+    "rgb": "177,174,165",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Moonstone%20Metallic.webp"
+  },
+  {
+    "code": "",
+    "name": "Pyrite Brown Metallic",
+    "rgb": "112,88,66",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Pyrite%20Brown%20Metallic.webp"
+  },
+  {
+    "code": "B51",
+    "name": "San Marino Blue Metallic",
+    "rgb": "25,50,145",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20San%20Marino%20Blue.webp"
+  },
+  {
+    "code": "327",
+    "name": "Santorini Blue II",
+    "rgb": "25,105,190",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Santorini%20Blue%20II.webp"
+  },
+  {
+    "code": "P56",
+    "name": "Signal Green",
+    "rgb": "55,175,55",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Signal%20Green.webp"
+  },
+  {
+    "code": "X12",
+    "name": "Smoked Topaz Metallic",
+    "rgb": "100,78,65",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Smoked%20Topaz%20Metallic.webp"
+  },
+  {
+    "code": "X10",
+    "name": "Tanzanite Blue Metallic",
+    "rgb": "25,49,90",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Tanzininite%20Blue%20Metallic.webp"
+  },
+  {
+    "code": "",
+    "name": "Valencia Orange",
+    "rgb": "205,88,35",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Valencia%20Orange.webp"
+  },
+  {
+    "code": "",
+    "name": "Violet Blue II",
+    "rgb": "64,66,133",
+    "image": "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/b8c6a3079a647cf2a43db4b1c45ccadd051b8030/F82%20M4%20Violet%20Blue%202.webp"
+  }
+];
+    function f82PaintNameKey(value) {
+      return String(value || "").replace(/^[A-Z0-9]{3}\s*-\s*/i, "").replace(/^IND\.\s*/i, "").toLowerCase().replace(/gray/g,"grey").replace(/\b2\b/g,"ii").replace(/[^a-z0-9]/g, "");
+    }
+    for (const paint of f82SpecialPaintPhotos) {
+      if (!paint.code) continue;
+      f82ExteriorColors[paint.code] = {...f82ExteriorColors[paint.code], name: f82ExteriorColors[paint.code]?.name || "IND. " + paint.name, rgb: paint.rgb, image: paint.image};
+      f82EditionImages["3R93"][paint.code] = paint.image;
+    }
+    f82EditionImages["4Y93"] = {...f82EditionImages["3R93"]};
+
     const defaultInteriors = {
   "CSAT": {
     "description": "Carbonstructure Anthracite/Black Cloth/Leather",
@@ -3607,7 +3801,7 @@
             rgb: "150,150,150"};
         }
       }
-      if (editionCode === "4Y93") {
+      if (["3R93", "4Y93"].includes(editionCode)) {
         const paintName = String(record.exterior_color || "").replace(/^[A-Z0-9]{3} - /i, "").trim();
         const trimName = String(record.interior_color || "").replace(/^[A-Z0-9]{4} - /i, "").trim();
         if (paintName) vehicle.exteriorData = {...vehicle.exteriorData, name: paintName};
@@ -3616,6 +3810,11 @@
       const matchingPaint = Object.keys(defaultColors).find(code => defaultColors[code].name === vehicle.exteriorData.name);
       const editionImage = editionImages && (editionImages[paintCode] || editionImages[matchingPaint]);
       if (vehicle.model === "F82" && editionImage) vehicle.exteriorData = {...vehicle.exteriorData, image: editionImage};
+      if (["3R93", "4Y93"].includes(editionCode)) {
+        const key = f82PaintNameKey(record.exterior_color || vehicle.exteriorData?.name);
+        const suppliedPaint = f82SpecialPaintPhotos.find(p => p.code && p.code === paintCode) || f82SpecialPaintPhotos.find(p => f82PaintNameKey(p.name) === key);
+        if (suppliedPaint) vehicle.exteriorData = {...vehicle.exteriorData, rgb: suppliedPaint.rgb, image: suppliedPaint.image};
+      }
 
       if (vehicle.model === "F82" && (editionImages === f82EditionImages["4S93"] || editionImages === f82EditionImages["3S73"])) {
         const interiorImage = editionImages === f82EditionImages["4S93"]
