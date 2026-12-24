@@ -1151,7 +1151,9 @@
             <select id="model-select" class="sidebar-select" onchange="handleModelChange()">
               <option value="">All Models</option>
               <option value="F80">F80 M3</option>
-              <option value="F82">F82 M4</option>
+              <option value="F82">F82 M4 (All)</option>
+              <option value="3R93">F82 M4 Pre-LCI (2015–2017)</option>
+              <option value="4Y93">F82 M4 LCI (2018–2020)</option>
               <option value="4S93">F82 M4 GTS</option>
               <option value="3S73">F82 M4 CS</option>
 <option value="F83">F83 M4 Convertible</option>
@@ -1207,6 +1209,8 @@
             <span class="summary-text" aria-live="polite">
               <span class="chassis-counter" id="counter-F80"><strong>F80 M3:</strong> <span id="count-F80">0</span> of <span id="total-F80">0</span> Vehicle(s)</span>
               <span class="chassis-counter" id="counter-F82"><strong>F82 M4:</strong> <span id="count-F82">0</span> of <span id="total-F82">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-3R93" hidden><strong>F82 M4 Pre-LCI:</strong> <span id="count-3R93">0</span> of <span id="total-3R93">0</span> Vehicle(s)</span>
+              <span class="chassis-counter" id="counter-4Y93" hidden><strong>F82 M4 LCI:</strong> <span id="count-4Y93">0</span> of <span id="total-4Y93">0</span> Vehicle(s)</span>
               <span class="chassis-counter" id="counter-4S93" hidden><strong>F82 M4 GTS:</strong> <span id="count-4S93">0</span> of <span id="total-4S93">0</span> Vehicle(s)</span>
               <span class="chassis-counter" id="counter-3S73" hidden><strong>F82 M4 CS:</strong> <span id="count-3S73">0</span> of <span id="total-3S73">0</span> Vehicle(s)</span>
               <span class="chassis-counter" id="counter-F83"><strong>F83 M4 Convertible:</strong> <span id="count-F83">0</span> of <span id="total-F83">0</span> Vehicle(s)</span>
@@ -1502,7 +1506,7 @@
     "color": "#999999"
   }
 };
-    const defaultPackages = {"ZCP": "Competition Package", "7MA": "Competition Package", "ZEC": "Executive Package", "ZDB": "Driver Assistance Plus", "ZLP": "Lighting Package", "2MK": "M Double-clutch Transmission", "2NK": "M Carbon Ceramic Brakes", "2VF": "Adaptive M Suspension", "2VY": "19-inch 437M Wheels", "2VZ": "19-inch Black 437M Wheels", "403": "Moonroof", "5DP": "Parking Assistant", "415": "Power Rear Sunshade", "688": "Harman Kardon Surround Sound", "6NS": "Enhanced USB and Bluetooth", "5DL": "Side and Top View Cameras", "6CP": "Apple CarPlay Compatibility", "7ME": "M Driver's Package"};
+    const defaultPackages = {"ZPX": "Executive Package", "7MN": "M Competition Package", "7M9": "Extended Shadowline Trim", "ZCP": "Competition Package", "7MA": "Competition Package", "ZEC": "Executive Package", "ZDB": "Driver Assistance Plus", "ZLP": "Lighting Package", "2MK": "M Double-clutch Transmission", "2NK": "M Carbon Ceramic Brakes", "2VF": "Adaptive M Suspension", "2VY": "19-inch 437M Wheels", "2VZ": "19-inch Black 437M Wheels", "403": "Moonroof", "5DP": "Parking Assistant", "415": "Power Rear Sunshade", "688": "Harman Kardon Surround Sound", "6NS": "Enhanced USB and Bluetooth", "5DL": "Side and Top View Cameras", "6CP": "Apple CarPlay Compatibility", "7ME": "M Driver's Package"};
     const packagePricesByModelYear = {"F80": {"2016": {"ZDB": 1700, "ZEC": 3500, "ZLP": 1900}, "2015": {"ZDB": 1900, "ZEC": 4300}}, "F82": {"2016": {"ZDB": 1700, "ZEC": 3200, "ZLP": 1900}, "2015": {"ZDB": 1900, "ZEC": 4000}}, "F83": {"2016": {"ZDB": 1700, "ZEC": 2800, "ZLP": 1900}}};
     const baseMSRPByYear = {};
     const packagePrices2009 = {};
@@ -2303,7 +2307,7 @@
         const chip = document.createElement("span");
         chip.className = "filter-chip";
         chip.innerHTML = `
-          <span>${escapeHtml(field === "chassis" ? "Model" : field)}: ${escapeHtml(field === "chassis" ? ({"4S93":"F82 M4 GTS","3S73":"F82 M4 CS"}[value] || value) : value)}</span>
+          <span>${escapeHtml(field === "chassis" ? "Model" : field)}: ${escapeHtml(field === "chassis" ? ({"3R93":"F82 M4 Pre-LCI","4Y93":"F82 M4 LCI","4S93":"F82 M4 GTS","3S73":"F82 M4 CS"}[value] || value) : value)}</span>
           <span class="filter-chip-remove" data-field="${escapeHtml(field)}">×</span>
         `;
         activeFiltersContainer.appendChild(chip);
@@ -2428,9 +2432,9 @@
     }
 
     function matchesModelSelection(vehicle, selection) {
-      return ["4S93", "3S73"].includes(selection)
+      return ["3R93", "4Y93", "4S93", "3S73"].includes(selection)
         ? vehicle.model === "F82" && vehicle.modelCode === selection
-        : vehicle.model === selection;
+        : vehicle.model === selection && (selection !== "F82" || !["4S93", "3S73"].includes(vehicle.modelCode));
     }
 
     function applyFilters() {
@@ -2464,8 +2468,8 @@
       filteredVehicles = applyCurrentSort(filteredVehicles);
       visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
 
-      for (const chassis of ["F80", "F82", "F83", "4S93", "3S73"]) {
-        document.getElementById(`counter-${chassis}`).hidden = filters.chassis ? filters.chassis !== chassis : ["4S93", "3S73"].includes(chassis);
+      for (const chassis of ["F80", "F82", "F83", "3R93", "4Y93", "4S93", "3S73"]) {
+        document.getElementById(`counter-${chassis}`).hidden = filters.chassis ? filters.chassis !== chassis : ["3R93", "4Y93", "4S93", "3S73"].includes(chassis);
         document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => matchesModelSelection(v, chassis)).length.toLocaleString("en-US");
         document.getElementById(`count-${chassis}`).textContent = filteredVehicles.filter(v => matchesModelSelection(v, chassis)).length.toLocaleString("en-US");
       }
@@ -3588,10 +3592,10 @@
       const editionCode = String(record.model_code || "").trim().toUpperCase();
       const editionName = String(record.model || "").toUpperCase();
       vehicle.modelCode = editionCode;
-      const editionImages = f82EditionImages[editionCode] || (editionName.includes("GTS") ? f82EditionImages["4S93"] : /\bCS\b/.test(editionName) ? f82EditionImages["3S73"] : null);
+      const editionImages = f82EditionImages[editionCode] || (editionCode === "4Y93" ? f82EditionImages["3R93"] : null) || (editionName.includes("GTS") ? f82EditionImages["4S93"] : /\bCS\b/.test(editionName) ? f82EditionImages["3S73"] : null);
       const paintCode = String(record.paint_code || vehicle.exteriorCode || "").trim().toUpperCase();
       // Standard F82 Pre-LCI: use the authoritative Supabase paint code.
-      if (editionCode === "3R93") {
+      if (["3R93", "4Y93"].includes(editionCode)) {
         const color = f82ExteriorColors[paintCode];
         if (color) {
           vehicle.exteriorCode = paintCode;
@@ -3602,6 +3606,12 @@
             name: record.exterior_color || paintCode,
             rgb: "150,150,150"};
         }
+      }
+      if (editionCode === "4Y93") {
+        const paintName = String(record.exterior_color || "").replace(/^[A-Z0-9]{3} - /i, "").trim();
+        const trimName = String(record.interior_color || "").replace(/^[A-Z0-9]{4} - /i, "").trim();
+        if (paintName) vehicle.exteriorData = {...vehicle.exteriorData, name: paintName};
+        if (trimName) vehicle.interiorData = {...vehicle.interiorData, description: trimName};
       }
       const matchingPaint = Object.keys(defaultColors).find(code => defaultColors[code].name === vehicle.exteriorData.name);
       const editionImage = editionImages && (editionImages[paintCode] || editionImages[matchingPaint]);
@@ -3622,7 +3632,7 @@
       currentCsvFile = getCsvFileFromUrl();
       if (currentCsvFile !== "ALL_YEARS" && !F8X_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
       const requestedModel = new URLSearchParams(location.search).get("chassis");
-      document.getElementById("model-select").value = ["F80", "F82", "F83", "4S93", "3S73"].includes(requestedModel) ? requestedModel : "";
+      document.getElementById("model-select").value = ["F80", "F82", "F83", "3R93", "4Y93", "4S93", "3S73"].includes(requestedModel) ? requestedModel : "";
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
       table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading F80 / F82 / F83 inventory from Supabase...</div></div>';

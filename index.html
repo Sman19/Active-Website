@@ -2756,6 +2756,8 @@
             <div class="archive-series-head"><div class="archive-series-name">F82 M4</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
             <div class="archive-years">${Object.keys(standard.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=F82&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${standard.years[year].toLocaleString()}</a>`).join("")}</div>
             <div class="archive-era-breakdown">
+              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=F82"><div class="archive-era-info"><div class="archive-era-title">M4 Pre-LCI</div><div class="archive-era-years">2015–2017</div></div><div class="archive-era-total">${[2015,2016,2017].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
+              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=F82"><div class="archive-era-info"><div class="archive-era-title">M4 LCI</div><div class="archive-era-years">2018–2020</div></div><div class="archive-era-total">${[2018,2019,2020].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
               <a class="archive-era-box g80-era-link" href="f8x.html?chassis=4S93"><div class="archive-era-info"><div class="archive-era-title">M4 GTS</div><div class="archive-era-years">2016</div></div><div class="archive-era-total">${gts.total.toLocaleString()}</div></a>
               <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3S73"><div class="archive-era-info"><div class="archive-era-title">M4 CS</div><div class="archive-era-years">2019–2020</div></div><div class="archive-era-total">${cs.total.toLocaleString()}</div></a>
             </div>
@@ -2965,8 +2967,9 @@
       else if (/E82|\b1M\b/i.test(model)) series = "E82 1M";
       else if (/E90|M3 Sedan|\bCRT\b/i.test(model)) series = "E90 M3";
       else if (/E92|M3 Coupe/i.test(model)) series = "E92 M3";
-      else if (/M4\s+GTS/i.test(model)) series = "F82 M4 GTS";
+      else if (/M4\s+GTS/i.test(model) || String(record.model_code || "").toUpperCase() === "4S93") series = "F82 M4 GTS";
       else if (/M4\s+CS/i.test(model) || String(record.model_code || "").toUpperCase() === "3S73") series = "F82 M4 CS";
+      else if (/F82|\bM4\b/i.test(model) || ["3R93", "4Y93"].includes(String(record.model_code || "").toUpperCase())) series = "F82 M4";
       else if (/F98|X4\s?M/i.test(model) || /F98/i.test(sourceFromOriginal)) series = "F98 X4M";
       else if (/F97|X3\s?M/i.test(model)) series = "F97 X3M";
       else if (/F87|E82|E90|E92|F97/i.test(sourceFromOriginal)) {
@@ -2979,6 +2982,7 @@
         series === "E82 1M" ? `${year} E82 1M Coupe.csv` :
         series === "E90 M3" ? `${year} E90 M3 Sedan${/CRT/i.test(model) ? " CRT" : ""}.csv` :
         series === "E92 M3" ? `${year} E92 M3 Coupe.csv` :
+        series === "F82 M4" ? `${year} F82 M4.csv` :
         series === "F82 M4 GTS" ? `${year} F82 M4 GTS.csv` :
         series === "F82 M4 CS" ? `${year} F82 M4 CS.csv` :
         series === "F98 X4M" ? `${year} F98 X4M.csv` :
