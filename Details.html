@@ -1474,7 +1474,7 @@ function renderG80(row){
   ]:[];
   const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?(paintCode==="475"?["Front view","Front angle","Rear angle","Original exterior view"][i]:["Front angle","Original exterior view","Front view","Rear angle"][i]):"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`${interiorName} carbon bucket seats — view ${[1,3,2][i]}`}))];
   const hero=car.closest(".hero");
-  hero?.classList.toggle("java-green-hero",["P7V","P9B"].includes(paintCode));
+  hero?.classList.toggle("java-green-hero",["P7V","P9B","475"].includes(paintCode));
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
   const note=document.querySelector(".hero-note");
   prev.setAttribute("aria-label","Previous vehicle image");next.setAttribute("aria-label","Next vehicle image");dots.setAttribute("aria-label","Vehicle image selection");
