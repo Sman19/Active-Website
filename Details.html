@@ -1451,7 +1451,13 @@ function renderG80(row){
   if(g80Interior?.description)set("interiorText",`${interiorCode} - ${g80Interior.description}`);
   else if(is2024_43AY&&G80_2024_43AY.interior[interiorCode])set("interiorText",`${interiorCode} - ${G80_2024_43AY.interior[interiorCode][0]}`);
   const javaGreenImages = ["https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front%20Angle.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20M3%20Java%20Green%20Metallic.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Front.webp", "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/59c57541f342590a9ff238115ec544ca62e54bae/G80%20Java%20Green%20Back%20Angle.webp"];
-  const exteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
+  const blackSapphireImages = [
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/773772eca37be1fb698bed4d243add07fb6054ed/G80%20Black%20Sapphire%20Met.%20Front.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/773772eca37be1fb698bed4d243add07fb6054ed/G80%20Black%20Sapphire%20Met.%20Front%20Angle.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/773772eca37be1fb698bed4d243add07fb6054ed/G80%20Black%20Sapphire%20Met.%20Back%20Angle.webp",
+    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/f655df3d499b22bd5e72157854c86d74d6e83a71/G80%20Black%20Sapphire%20Met.webp"
+  ];
+  const exteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : paintCode==="475" ? blackSapphireImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
   const upholsteryCode=String(interiorCode||"").match(/^[A-Z0-9]{4}/i)?.[0]?.toUpperCase();
   const hasBuckets=codes.some(c=>/^(?:S)?0?48C(?:A)?$/i.test(c));
   const interiorName=["VAHZ","VBHZ"].includes(upholsteryCode)?"Fiona Red":"Silverstone";
@@ -1466,7 +1472,7 @@ function renderG80(row){
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/9f3e76e8524e715f99b23508207ae709ae6fc2e6/Interior%204%20Fiona%20Red%20Carbon%20Buckets.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%202%20Fiona%20Red%20M%20Carbon%20Buckets.webp"
   ]:[];
-  const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?["Front angle","Original exterior view","Front view","Rear angle"][i]:"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`${interiorName} carbon bucket seats — view ${[1,3,2][i]}`}))];
+  const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?(paintCode==="475"?["Front view","Front angle","Rear angle","Original exterior view"][i]:["Front angle","Original exterior view","Front view","Rear angle"][i]):"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`${interiorName} carbon bucket seats — view ${[1,3,2][i]}`}))];
   const hero=car.closest(".hero");
   hero?.classList.toggle("java-green-hero",["P7V","P9B"].includes(paintCode));
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
