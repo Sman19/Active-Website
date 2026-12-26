@@ -614,6 +614,21 @@
     .archive-era-box.lci .archive-era-total { color: #202124; }
 
 
+    /* F8x: keep every model-year link attached to its exact production group. */
+    .f8x-archive-section { margin-top: 13px; }
+    .f8x-archive-section + .f8x-archive-section { padding-top: 12px; border-top: 1px solid #e2e6ec; }
+    .f8x-archive-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:7px; font-weight:800; font-size:13px; color:#242933; }
+    .f8x-archive-heading span:last-child { color:#667085; font-variant-numeric:tabular-nums; }
+    .f8x-archive-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr)); gap:8px; }
+    .f8x-archive-era { min-width:0; display:flex; flex-direction:column; padding:8px 9px; border:1px solid #dde4ee; border-radius:11px; background:#f8fafc; }
+    .f8x-archive-era-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; text-decoration:none; color:inherit; border-radius:5px; }
+    .f8x-archive-era-head:hover .archive-era-title { color:#1f73ff; }
+    .f8x-archive-era-head .archive-era-title { line-height:1.2; margin-bottom:4px; }
+    .f8x-archive-era-head .archive-era-total { font-size:17px; }
+    .f8x-archive-years { margin-top:7px; display:flex; flex-wrap:wrap; gap:4px; }
+    .f8x-archive-years .archive-year-chip { padding:4px 7px; font-size:11px; background:white; }
+    .f8x-archive-empty { margin-top:8px; font-size:11px; color:#667085; }
+
     .instagram-export-btn {
       border: none;
       background: #111827;
@@ -2742,21 +2757,26 @@
         }
 
         if (name === "F82 M4 Overview") {
+          const subset = (data, years) => {
+            const result = Object.fromEntries(Object.entries(data.years).filter(([year]) => years.includes(Number(year))));
+            return { total: Object.values(result).reduce((sum,count) => sum + count,0), years:result };
+          };
+          const era = (label, code, data, subtitle) => `
+            <div class="f8x-archive-era">
+              <a class="f8x-archive-era-head" href="f8x.html?chassis=${code}" aria-label="Open ${escapeHtml(label)} (${code})">
+                <div class="archive-era-info"><div class="archive-era-title">${escapeHtml(label)}</div><div class="archive-era-years">${escapeHtml(subtitle)}</div></div>
+                <div class="archive-era-total">${data.total.toLocaleString()}</div>
+              </a>
+              ${Object.keys(data.years).length ? `<div class="f8x-archive-years">${Object.keys(data.years).sort((a,b)=>Number(a)-Number(b)).map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=${code}&amp;file=${encodeURIComponent(year)}" aria-label="Open ${escapeHtml(year)} ${escapeHtml(label)} vehicles"><strong>${escapeHtml(year)}</strong> · ${data.years[year].toLocaleString()}</a>`).join("")}</div>` : '<div class="f8x-archive-empty">No vehicles archived</div>'}
+            </div>`;
+          const section = (title,total,content) => `<div class="f8x-archive-section"><div class="f8x-archive-heading"><span>${title}</span><span>${total.toLocaleString()}</span></div><div class="f8x-archive-grid">${content}</div></div>`;
+          const m4Pre = subset(standard,[2015,2016,2017]);
+          const m4Lci = subset(standard,[2018,2019,2020]);
           return `<div class="archive-series-card">
             <div class="archive-series-head"><div class="archive-series-name">F8x M3 / M4</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
-            <div class="archive-era-breakdown">
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3C93"><div class="archive-era-info"><div class="archive-era-title">M3 Pre-LCI</div><div class="archive-era-years">3C93</div></div><div class="archive-era-total">${f80Pre.total.toLocaleString()}</div></a>
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=8M93"><div class="archive-era-info"><div class="archive-era-title">M3 LCI</div><div class="archive-era-years">8M93</div></div><div class="archive-era-total">${f80Lci.total.toLocaleString()}</div></a>
-            </div>
-            <div class="archive-years">${Object.keys(f80.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=F80&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${f80.years[year].toLocaleString()}</a>`).join("")}</div>
-            <div class="archive-years" style="margin-top:10px">${Object.keys(standard.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=F82&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${standard.years[year].toLocaleString()}</a>`).join("")}</div>
-            <div class="archive-era-breakdown">
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3R93"><div class="archive-era-info"><div class="archive-era-title">M4 Pre-LCI</div><div class="archive-era-years">2015–2017</div></div><div class="archive-era-total">${[2015,2016,2017].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=4Y93"><div class="archive-era-info"><div class="archive-era-title">M4 LCI</div><div class="archive-era-years">2018–2020</div></div><div class="archive-era-total">${[2018,2019,2020].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=4S93"><div class="archive-era-info"><div class="archive-era-title">M4 GTS</div><div class="archive-era-years">2016</div></div><div class="archive-era-total">${gts.total.toLocaleString()}</div></a>
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3S73"><div class="archive-era-info"><div class="archive-era-title">M4 CS</div><div class="archive-era-years">2019–2020</div></div><div class="archive-era-total">${cs.total.toLocaleString()}</div></a>
-            </div>
-            <div class="archive-years" style="margin-top:10px">${Object.keys(cs.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=3S73&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${cs.years[year].toLocaleString()}</a>`).join("")}</div>
+            ${section("F80 M3 Sedan", f80.total, era("M3 Pre-LCI","3C93",f80Pre,"3C93") + era("M3 LCI","8M93",f80Lci,"8M93"))}
+            ${section("F82 M4 Coupe", standard.total, era("M4 Pre-LCI","3R93",m4Pre,"2015–2017") + era("M4 LCI","4Y93",m4Lci,"2018–2020"))}
+            ${section("F82 Special Editions", gts.total + cs.total, era("M4 GTS","4S93",gts,"4S93") + era("M4 CS","3S73",cs,"3S73"))}
             <a class="archive-series-linkhint g80-open-link" href="f8x.html">VIEW F8x M3 / M4 DATABASE →</a>
           </div>`;
         }
