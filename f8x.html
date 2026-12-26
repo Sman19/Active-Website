@@ -3850,7 +3850,10 @@
       "475":"F80 M3 Black Saphire Metallic.webp",
       "A29":"F80 M3 SIlverstone Metallic II.webp",
       "B50":"F80 M3 Sahkir Orange Met..webp",
-      "B68":"F80 M3 Yas Marina Blue Met..webp"
+      "B68":"F80 M3 Yas Marina Blue Met..webp",
+      "A96":"F80_A96_Mineral_White_Metallic.webp",
+      "W07":"F80_W07_Frozen_Silver_Metallic.webp",
+      "B39":"F80 Mineral Gray Met.webp"
     };
     let f8xPhotoNames = {};
     let f8xPhotoManifest = {};
@@ -3862,7 +3865,7 @@
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 4000);
           try {
-            const response = await fetch(F8X_PHOTO_BASE + "gallery.json", {cache:"no-cache", signal:controller.signal});
+            const response = await fetch(F8X_PHOTO_BASE + "gallery.json?v=" + Date.now(), {cache:"no-store", signal:controller.signal});
             if (!response.ok) throw new Error("Gallery HTTP " + response.status);
             const manifest = await response.json();
             if (manifest.version !== 1 || !manifest.photos || typeof manifest.photos !== "object" || Array.isArray(manifest.photos)) throw new Error("Unexpected gallery format");
@@ -3947,7 +3950,10 @@
       const editionName = String(record.model || "").toUpperCase();
       vehicle.modelCode = editionCode;
       const editionImages = f82EditionImages[editionCode] || (editionCode === "4Y93" ? f82EditionImages["3R93"] : null) || (editionName.includes("GTS") ? f82EditionImages["4S93"] : /\bCS\b/.test(editionName) ? f82EditionImages["3S73"] : null);
-      const paintCode = String(record.paint_code || vehicle.exteriorCode || "").trim().toUpperCase();
+      // F80 exterior_color contains the corrected paint code; stale standalone
+      // paint_code fields must not override it after a Supabase color edit.
+      const confirmedPaint = String(record.exterior_color || "").match(/^([A-Z0-9]{3})\s*-\s*/i)?.[1]?.toUpperCase();
+      const paintCode = String((vehicle.model === "F80" && confirmedPaint) || record.paint_code || vehicle.exteriorCode || "").trim().toUpperCase();
       // Standard F82 Pre-LCI: use the authoritative Supabase paint code.
       if (["3R93", "4Y93"].includes(editionCode)) {
         const color = f82ExteriorColors[paintCode];
@@ -3983,6 +3989,7 @@
         vehicle.interiorData = {...vehicle.interiorData, image: interiorImage};
       }
       if (vehicle.model === "F80") {
+        if (/^[A-Z0-9]{3}$/.test(paintCode)) vehicle.exteriorCode = paintCode;
         const paintName = String(record.exterior_color || "").replace(/^[A-Z0-9]{3} - /i, "").trim();
         const trimName = String(record.interior_color || "").replace(/^[A-Z0-9]{4} - /i, "").trim();
         vehicle.exteriorData = {...vehicle.exteriorData, name: paintName || vehicle.exteriorData.name, image: ""};
