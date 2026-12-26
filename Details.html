@@ -160,7 +160,7 @@
     .hero-arrow:hover{background:#e5e7eb}.hero-prev{left:20px}.hero-next{right:20px}
     .hero-dots{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:3}
     .hero-dots button{width:12px;height:12px;padding:0;border:1px solid #64748b;border-radius:50%;background:#fff;cursor:pointer}.hero-dots button[aria-current="true"]{background:#374151}
-    .hero-dots .hero-dot-group{display:flex;flex-direction:column;align-items:center;gap:6px}.hero-dot-group + .hero-dot-group{border-left:1px solid #cbd1d6;padding-left:18px;margin-left:8px}.hero-dot-label{font-size:11px;font-weight:650;color:#64748b}.hero-dot-buttons{display:flex;gap:10px}.hero.interior-slide #vehicleImage{transform:none;filter:none}.hero.interior-slide{background:#fff}
+    .hero-dots .hero-dot-group{display:flex;flex-direction:column;align-items:center;gap:6px}.hero-dot-group + .hero-dot-group{border-left:1px solid #cbd1d6;padding-left:18px;margin-left:8px}.hero-dot-label{font-size:11px;font-weight:650;color:#64748b}.hero-dot-buttons{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.hero.g80-hero .hero-dots{max-width:calc(100% - 80px)}.hero.interior-slide #vehicleImage{transform:none;filter:none}.hero.interior-slide{background:#fff}
     .hero.g80-hero:has(.hero-dots:not([hidden])){padding-bottom:135px;min-height:650px}
     .hero.g80-hero .hero-dots{bottom:36px}
     @media(max-width:720px){.hero.g80-hero:has(.hero-dots:not([hidden])){min-height:430px;padding-bottom:110px}.hero.g80-hero .hero-dots{bottom:36px}}
@@ -1390,6 +1390,138 @@ const G80_BASE_MSRP_BY_YEAR = {
   "2023": {"33AY":76700,"43AY":80800,"53AY":72800},
   "2024": {"33AY":80200,"43AY":84300,"53AY":76000}
 };
+// Automatically discover G80 exterior photos from the GitHub-generated index.
+// Existing pinned URLs remain available if the index cannot be reached.
+const G80_IMAGE_REPO = "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/";
+let g80ImageIndexPromise;
+
+function normalizeG80GalleryColor(value) {
+  let color = String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/^\s*(?:ind\.?|bmw individual|individual)\s+/i, "")
+    .replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/^(?:ind|bmw individual|individual)\s+/, "")
+    .replace(/\b(?:met|metalic|metallic)\b/g, " ")
+    .replace(/\bgray\b/g, "grey")
+    .replace(/\b(?:portmiao|portmaio)\b/g, "portimao")
+    .replace(/\b(?:tanzinite|tanzinte)\b/g, "tanzanite")
+    .replace(/\bsaphire\b/g, "sapphire")
+    .replace(/\btoronoto\b/g, "toronto")
+    .replace(/\bsau paulo\b/g, "sao paulo")
+    .replace(/\bskyskraper\b/g, "skyscraper")
+    .replace(/\b(?:estroil|estoril)\b/g, "estoril")
+    .replace(/\b(?:interlgos|interlogos)\b/g, "interlagos")
+    .replace(/\b(?:cinabar|cinnabar)\b/g, "cinnabar")
+    .replace(/\bmalchite\b/g, "malachite")
+    .replace(/\borinico\b/g, "orinoco")
+    .replace(/\brossa corsa\b/g, "rosso corsa")
+    .replace(/\bsymra\b/g, "smyrna")
+    .replace(/\bvoodoo blu\b/g, "voodoo blue")
+    .replace(/\s+/g, " ").trim();
+  const aliases = {
+    "sao paulo": "sao paulo yellow",
+    "tanzanite blue": "tanzanite blue ii",
+    "dakar yellow": "dakar yellow ii",
+    "velvet orchid": "velvet orchid ii",
+    "frozen pure grey 2": "frozen pure grey ii"
+  };
+  return aliases[color] || color;
+}
+
+function parseG80GalleryFilename(filename) {
+  if (typeof filename !== "string" || filename.includes("/") || !/\.(?:webp|jpe?g|png|avif)$/i.test(filename)) return null;
+  // Only G80 exterior files (and two explicitly recognized legacy names).
+  let stem = filename.replace(/(?:\.(?:webp|jpe?g|png|avif|peg))+$/gi, "").trim();
+  if (/^g80\s+/i.test(stem)) stem = stem.replace(/^g80\s+(?:m3\s+)?/i, "");
+  else if (/^p7b\s+chalk$/i.test(stem)) stem = "Chalk";
+  else if (!/^speed yellow$/i.test(stem)) return null;
+  stem = stem.replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
+  const views = [
+    {pattern: /\s+front angle(?:\s+\d+)?$/i, order: 0, label: "Front angle"},
+    {pattern: /\s+(?:side|side profile|profile)(?:\s+\d+)?$/i, order: 1, label: "Side view"},
+    {pattern: /\s+front(?:\s+view)?(?:\s+\d+)?$/i, order: 2, label: "Front"},
+    {pattern: /\s+(?:back|rear) angle(?:\s+\d+)?$/i, order: 3, label: "Back angle"}
+  ];
+  const view = views.find(v => v.pattern.test(stem));
+  const color = normalizeG80GalleryColor(view ? stem.replace(view.pattern, "") : stem);
+  if (!color) return null;
+  return {filename, color, order: view?.order ?? 1, label: view?.label ?? "Original exterior view",
+    bare: !view};
+}
+
+function matchG80Gallery(index, paintCode, knownColor, exterior) {
+  if (!index || !/^[0-9a-f]{40}$/i.test(index.revision) || !Array.isArray(index.images)) return [];
+  const rawName = String(exterior || "").replace(/^\s*(?:(?:IND\.?|BMW Individual)\s+)?[a-z0-9]{3}\s*[-–—:]\s*/i, "");
+  const colors = [knownColor, rawName].map(normalizeG80GalleryColor)
+    .filter(c => c && !/^(?:[a-z0-9]{3}|paint|bmw individual paint|special order color|individual paint)$/.test(c));
+  const files = [...new Set(index.images)].map(parseG80GalleryFilename).filter(Boolean);
+  // Prefer the mapped paint name; use the stored color name for new Individual paints.
+  let matches = [];
+  for (const color of colors) {
+    matches = files.filter(file => file.color === color);
+    if (matches.length) break;
+  }
+  // The previous site intentionally shared Java Green imagery between these codes.
+  if (!matches.length && paintCode === "P9B") matches = files.filter(file => file.color === "java green");
+  return matches.sort((a,b) => a.order-b.order || Number(b.bare)-Number(a.bare)
+    || a.filename.localeCompare(b.filename, undefined, {numeric:true})).map(file => ({
+      url: G80_IMAGE_REPO + index.revision + "/" + encodeURIComponent(file.filename),
+      group: "Exterior", label: file.label
+    }));
+}
+
+// Match only uploaded carbon-bucket interior photos to the exact upholstery.
+// Never infer a carbon bucket seat from a leather swatch or another color.
+const G80_BUCKET_UPHOLSTERY = {
+  "VAHZ":"Fiona Red", "VBHZ":"Fiona Red",
+  "LKSW":"Black", "X3SW":"Black",
+  "LKIA":"Silverstone", "X3IA":"Silverstone",
+  "LKG5":"Yas Marina Blue", "X3G5":"Yas Marina Blue",
+  "LKKX":"Kyalami Orange", "X3KX":"Kyalami Orange",
+  "ZAFV":"Fjord Blue", "ZBFV":"Fjord Blue",
+  "VATQ":"Tartufo", "VBFQ":"Tartufo",
+  "ZAEW":"Ivory White", "ZBEW":"Ivory White"
+};
+function normalizeG80BucketColor(value) {
+  const name=String(value||"").toLowerCase().trim().replace(/\s+/g," ");
+  const aliases={"silver":"silverstone","ivory":"ivory white","yas marina y":"yas marina blue","yas marina":"yas marina blue"};
+  return aliases[name]||name;
+}
+function parseG80BucketFilename(filename) {
+  if(typeof filename!=="string"||filename.includes("/")||!/\.(?:webp|jpe?g|png|avif)$/i.test(filename))return null;
+  const stem=filename.replace(/\.(?:webp|jpe?g|png|avif)$/i,"")
+    .replace(/[._-]+/g," ").trim().replace(/\s+/g," ");
+  const match=stem.match(/^(?:g80\s+)?(?:interior|inteiror)\s+(?:(\d+)\s+)?(.+?)\s+(?:m\s+)?carbon\s+(?:b|bucket|buckets|bucket seats?|buckets seats?)$/i);
+  if(!match)return null;
+  return {filename,color:normalizeG80BucketColor(match[2]),view:Number(match[1]||1)};
+}
+function matchG80BucketGallery(index, upholsteryCode, hasBuckets) {
+  const interiorName=G80_BUCKET_UPHOLSTERY[upholsteryCode];
+  if(!hasBuckets||!interiorName||!index||!/^[0-9a-f]{40}$/i.test(index.revision)||!Array.isArray(index.images))return [];
+  const color=normalizeG80BucketColor(interiorName);
+  // Preserve the previous interior gallery order for numbered views.
+  const order=view=>({1:0,3:1,4:2,2:3}[view]??view+4);
+  return [...new Set(index.images)].map(parseG80BucketFilename).filter(file=>file&&file.color===color)
+    .sort((a,b)=>order(a.view)-order(b.view)||a.filename.localeCompare(b.filename,undefined,{numeric:true}))
+    .map(file=>({url:G80_IMAGE_REPO+index.revision+"/"+encodeURIComponent(file.filename),
+      group:"Interior",interiorName,label:`${interiorName} carbon bucket seats — view ${file.view}`}));
+}
+
+function loadG80GalleryIndex() {
+  if (!g80ImageIndexPromise) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    g80ImageIndexPromise = fetch(G80_IMAGE_REPO + "main/images.json", {
+      cache: "no-cache", signal: controller.signal
+    }).then(response => {
+      if (!response.ok) throw new Error("G80 image index unavailable");
+      return response.json();
+    }).finally(() => clearTimeout(timer));
+    // Permit another attempt on subsequent renders if the request failed.
+    g80ImageIndexPromise.catch(() => { g80ImageIndexPromise = null; });
+  }
+  return g80ImageIndexPromise;
+}
+
 function renderG80(row){
   document.getElementById("warranty").style.display="none";
   const wn=document.querySelector('.nav a[href="#warranty"]');if(wn)wn.style.display="none";
@@ -1472,50 +1604,65 @@ function renderG80(row){
   const exteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : paintCode==="475" ? blackSapphireImages : paintCode==="C31" ? portimaoBlueImages : paintCode==="C4H" ? saoPauloYellowImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
   const upholsteryCode=String(interiorCode||"").match(/^[A-Z0-9]{4}/i)?.[0]?.toUpperCase();
   const hasBuckets=codes.some(c=>/^(?:S)?0?48C(?:A)?$/i.test(c));
-  const interiorName=["VAHZ","VBHZ"].includes(upholsteryCode)?"Fiona Red":"Silverstone";
-  const interiorImages=hasBuckets&&["X3IA","LKIA"].includes(upholsteryCode)?[
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%201%20SIlverstone%20Carbon%20Buckets%20.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%203%20Silverstone%20Carbon%20Bucket%20Seats.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/5a7dd5c8dec6df3a81a3474edc67cdbf0893baf2/Interior%204%20SIlverstone%20Carbon%20Buckets.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/dafa25f8db1abff7461e281ea96d311002c99765/Interior%202%20Silver%20Carbon%20Buckets.webp"
-  ]:hasBuckets&&["VAHZ","VBHZ"].includes(upholsteryCode)?[
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%20Fiona%20Red%20M%20Carbon%20Buckets.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%203%20Fiona%20Red%20M%20Carbon%20Buckets.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/9f3e76e8524e715f99b23508207ae709ae6fc2e6/Interior%204%20Fiona%20Red%20Carbon%20Buckets.webp",
-    "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/aba4d1147062ba3766507ba76a5ea7f51b3ac104/Interior%202%20Fiona%20Red%20M%20Carbon%20Buckets.webp"
-  ]:[];
-  const images=[...exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?(paintCode==="475"?["Front angle","Side","Front","Back angle"][i]:["Front angle","Original exterior view","Front view","Rear angle"][i]):"Exterior view"})),...interiorImages.map((url,i)=>({url,group:"Interior",label:`${interiorName} carbon bucket seats — view ${[1,3,2][i]}`}))];
+  // Pinned exterior photos remain available during manifest loading. Interior
+  // photos are intentionally never hard-coded: they must exist in the live index.
+  const fallbackImages=exteriorImages.map((url,i)=>({url,group:"Exterior",label:exteriorImages.length===4?(paintCode==="475"?["Front angle","Side","Front","Back angle"][i]:["Front angle","Original exterior view","Front view","Rear angle"][i]):"Exterior view"}));
+  let images = fallbackImages;
   const hero=car.closest(".hero");
-  hero?.classList.toggle("java-green-hero",["P7V","P9B","475","C31","C4H"].includes(paintCode));
+  const legacyLargeGallery=["P7V","P9B","475","C31","C4H"].includes(paintCode);
+  hero?.classList.toggle("java-green-hero",legacyLargeGallery);
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
   const note=document.querySelector(".hero-note");
   prev.setAttribute("aria-label","Previous vehicle image");next.setAttribute("aria-label","Next vehicle image");dots.setAttribute("aria-label","Vehicle image selection");
   let slide=0;
   const showSlide=(index)=>{
-    slide=(index+images.length)%images.length;
+    if(!images.length)return;
+    slide=((index%images.length)+images.length)%images.length;
     const item=images[slide];
     hero?.classList.toggle("interior-slide",item.group==="Interior");
     car.onerror=()=>{car.style.display="none";if(note)note.textContent=`Vehicle image failed to load (${item.label})`;};
-    car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"?`Representative ${interiorName} carbon bucket seat interior`:"Image represents configured vehicle";};
+    car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"?`Representative ${item.interiorName} carbon bucket seat interior`:"Image represents configured vehicle";};
     car.alt=`BMW M3 — ${item.label}`;
     car.style.display="block";car.src=item.url;
     Array.from(dots.querySelectorAll("button")).forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
   };
-  prev.hidden=next.hidden=dots.hidden=images.length<2;
-  dots.replaceChildren();
-  if(images.length>1){
-    for(const group of ["Exterior","Interior"]){
-      if(!images.some(item=>item.group===group))continue;
-      const wrapper=document.createElement("div");wrapper.className="hero-dot-group";
-      if(interiorImages.length){const label=document.createElement("span");label.className="hero-dot-label";label.textContent=group;wrapper.appendChild(label);}
-      const buttons=document.createElement("div");buttons.className="hero-dot-buttons";
-      images.forEach((item,i)=>{if(item.group!==group)return;const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",item.label);dot.onclick=()=>showSlide(i);buttons.appendChild(dot);});
-      wrapper.appendChild(buttons);dots.appendChild(wrapper);
+  const buildGallery=(initialSlide=0)=>{
+    const hasInteriorPhotos=images.some(item=>item.group==="Interior");
+    prev.hidden=next.hidden=images.length<2;
+    dots.hidden=images.length<2&&!hasInteriorPhotos;
+    dots.replaceChildren();
+    if(!dots.hidden){
+      for(const group of ["Exterior","Interior"]){
+        if(!images.some(item=>item.group===group))continue;
+        const wrapper=document.createElement("div");wrapper.className="hero-dot-group";
+        if(hasInteriorPhotos){const label=document.createElement("span");label.className="hero-dot-label";label.textContent=group;wrapper.appendChild(label);}
+        const buttons=document.createElement("div");buttons.className="hero-dot-buttons";
+        images.forEach((item,i)=>{if(item.group!==group)return;const dot=document.createElement("button");dot.type="button";dot.setAttribute("aria-label",item.label);dot.onclick=()=>showSlide(i);buttons.appendChild(dot);});
+        wrapper.appendChild(buttons);dots.appendChild(wrapper);
+      }
+      prev.onclick=()=>showSlide(slide-1);next.onclick=()=>showSlide(slide+1);
     }
-    prev.onclick=()=>showSlide(slide-1);next.onclick=()=>showSlide(slide+1);
-  }
-  if(images.length)showSlide(0);
-  else {car.style.display="none";if(note)note.textContent="G80 vehicle image not yet available";}
+    if(images.length)showSlide(initialSlide);
+    else {car.style.display="none";if(note)note.textContent="G80 vehicle image not yet available";}
+  };
+  buildGallery();
+  // Load automatic exterior AND interior photos from the same repository index.
+  // If there are no matching interior photos (or the index is unavailable),
+  // there is no Interior group at all.
+  const galleryVehicle=detailsVehicle;
+  loadG80GalleryIndex().then(index=>{
+    if(detailsVehicle!==galleryVehicle)return;
+    const discovered=matchG80Gallery(index,paintCode,g80Color?.name,exterior);
+    const discoveredInterior=matchG80BucketGallery(index,upholsteryCode,hasBuckets);
+    if(!discovered.length&&!discoveredInterior.length)return;
+    const previous=images[slide];
+    images=[...(discovered.length?discovered:fallbackImages),...discoveredInterior];
+    hero?.classList.toggle("java-green-hero",legacyLargeGallery||discovered.length>1);
+    // If the visitor has already chosen a photo, preserve it when possible.
+    const filename=url=>{try{return decodeURIComponent(new URL(url).pathname.split("/").pop());}catch{return "";}};
+    const samePhoto=previous?images.findIndex(item=>item.group===previous.group&&filename(item.url)===filename(previous.url)):-1;
+    buildGallery(slide===0&&previous?.group!=="Interior"?0:Math.max(0,samePhoto));
+  }).catch(()=>{/* Pinned exterior photos remain usable; no unverified interior photos are shown. */});
   const dg=document.getElementById("detailsGrid");dg.innerHTML="";
   [["VIN",vin],["Model Year",year],["Model",model],["Model Code",raw(["Model Code","Type Code"])],["Production Date",production],["Exterior",exterior],["Interior",interior],["Country",raw(["Country","Market","Destination Country"])||"—"]].forEach(x=>dg.appendChild(detail(...x)));
   set("commentsText",raw(["Comments","Notes","COMMENTS"])||lookup("Notes","COMMENTS")||"No comments entered.");
