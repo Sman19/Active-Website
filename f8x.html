@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>F80 / F82 / F83 M Archiv</title>
+  <title>F8x M3 / M4 | M Archiv</title>
 
   <link 
     id="favicon"
@@ -929,7 +929,7 @@
     .exterior-thumbnail {
       width: 90px;
       height: 60px;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: 4px;
       background: #f3f4f6;
     }
@@ -1135,7 +1135,7 @@
       <div class="owner-pill"></div>
       <div class="owner-labels">
         <span class="owner-main">M ARCHIV</span>
-        <span class="owner-sub">F80 / F82 / F83 Inventory</span>
+        <span class="owner-sub">F8x M3 / M4 Inventory</span>
       </div>
     </div>
 
@@ -1152,17 +1152,24 @@
               <option value="">All Models</option>
               <option value="F80">F80 M3</option>
               <option value="F82">F82 M4 (All)</option>
-              <option value="3R93">F82 M4 Pre-LCI (2015–2017)</option>
-              <option value="4Y93">F82 M4 LCI (2018–2020)</option>
               <option value="4S93">F82 M4 GTS</option>
               <option value="3S73">F82 M4 CS</option>
-<option value="F83">F83 M4 Convertible</option>
+              <option value="F83">F83 M4 Convertible</option>
+            </select>
+          </div>
+          <div class="sidebar-section">
+            <label class="sidebar-label" for="generation-select">Generation</label>
+            <select id="generation-select" class="sidebar-select" onchange="handleModelChange()">
+              <option value="">All</option>
+              <option value="pre">Pre-LCI</option>
+              <option value="lci">LCI</option>
             </select>
           </div>
           <div class="sidebar-section">
             <label class="sidebar-label" for="dataset-select">Model Year</label>
             <select id="dataset-select" class="sidebar-select" onchange="handleDatasetChange(this.value)">
-              <option value="ALL_YEARS">All Years (2015–2020)</option>
+              <option value="ALL_YEARS">All Years</option>
+<option value="2014">2014</option>
 <option value="2015">2015</option>
 <option value="2016">2016</option>
 <option value="2017">2017</option>
@@ -1775,10 +1782,20 @@
     function syncDatasetDropdown() {
       document.getElementById("dataset-select").value = currentCsvFile;
     }
+    function syncGenerationFilter() {
+      const model = document.getElementById("model-select").value;
+      const select = document.getElementById("generation-select");
+      select.disabled = ["3S73", "4S93"].includes(model);
+      if (select.disabled) select.value = "";
+      return select.value;
+    }
+
     function handleModelChange() {
       const model = document.getElementById("model-select").value;
       const url = new URL(location.href);
       if (model) url.searchParams.set("chassis", model); else url.searchParams.delete("chassis");
+      const generation = syncGenerationFilter();
+      if (generation) url.searchParams.set("generation", generation); else url.searchParams.delete("generation");
       history.replaceState(null, "", url.toString());
       applyFilters();
     }
@@ -1788,6 +1805,8 @@
       url.searchParams.set("file", fileName);
       const model = document.getElementById("model-select").value;
       if (model) url.searchParams.set("chassis", model); else url.searchParams.delete("chassis");
+      const generation = syncGenerationFilter();
+      if (generation) url.searchParams.set("generation", generation); else url.searchParams.delete("generation");
       window.location.href = url.toString();
     }
 
@@ -2473,6 +2492,8 @@
       const filters = {};
       const chassis = document.getElementById("model-select")?.value;
       if (chassis) filters.chassis = chassis;
+      const generation = syncGenerationFilter();
+      if (generation) filters.generation = generation;
       document.querySelectorAll(".filter-input").forEach(input => {
         const value = input.value.trim();
         if (value) filters[input.dataset.field] = value;
@@ -2482,6 +2503,7 @@
 
     function removeFilter(field) {
       if (field === "chassis") { document.getElementById("model-select").value = ""; handleModelChange(); }
+      if (field === "generation") { document.getElementById("generation-select").value = ""; handleModelChange(); }
       const input = document.querySelector(`.filter-input[data-field="${field}"]`);
       if (input) input.value = "";
       applyFilters();
@@ -2513,6 +2535,9 @@
       document.getElementById("model-select").value = "";
       const url = new URL(location.href);
       url.searchParams.delete("chassis");
+      url.searchParams.delete("generation");
+      document.getElementById("generation-select").value = "";
+      syncGenerationFilter();
       history.replaceState(null, "", url.toString());
       document.querySelectorAll(".filter-input").forEach(input => {
         input.value = "";
@@ -2537,7 +2562,7 @@
         const chip = document.createElement("span");
         chip.className = "filter-chip";
         chip.innerHTML = `
-          <span>${escapeHtml(field === "chassis" ? "Model" : field)}: ${escapeHtml(field === "chassis" ? ({"3R93":"F82 M4 Pre-LCI","4Y93":"F82 M4 LCI","4S93":"F82 M4 GTS","3S73":"F82 M4 CS"}[value] || value) : value)}</span>
+          <span>${escapeHtml(field === "chassis" ? "Model" : field === "generation" ? "Generation" : field)}: ${escapeHtml(field === "chassis" ? ({"3R93":"F82 M4 Pre-LCI","4Y93":"F82 M4 LCI","4S93":"F82 M4 GTS","3S73":"F82 M4 CS"}[value] || value) : field === "generation" ? (value === "pre" ? "Pre-LCI" : "LCI") : value)}</span>
           <span class="filter-chip-remove" data-field="${escapeHtml(field)}">×</span>
         `;
         activeFiltersContainer.appendChild(chip);
@@ -2661,6 +2686,10 @@
       updateSortIndicators();
     }
 
+    function matchesGeneration(vehicle, generation) {
+      return !generation || (generation === "pre" ? ["3C93","3R93","3U93"] : ["8M93","4Y93","4Z93"]).includes(vehicle.modelCode);
+    }
+
     function matchesModelSelection(vehicle, selection) {
       return ["3R93", "4Y93", "4S93", "3S73"].includes(selection)
         ? vehicle.model === "F82" && vehicle.modelCode === selection
@@ -2676,6 +2705,10 @@
         for (const field in filters) {
           if (field === "chassis") {
             if (!matchesModelSelection(vehicle, filters[field])) return false;
+            continue;
+          }
+          if (field === "generation") {
+            if (!matchesGeneration(vehicle, filters[field])) return false;
             continue;
           }
           if (field === "packages") {
@@ -2699,8 +2732,8 @@
       visibleVehicleLimit = VEHICLE_DISPLAY_BATCH;
 
       for (const chassis of ["F80", "F82", "F83", "3R93", "4Y93", "4S93", "3S73"]) {
-        document.getElementById(`counter-${chassis}`).hidden = filters.chassis ? filters.chassis !== chassis : ["3R93", "4Y93", "4S93", "3S73"].includes(chassis);
-        document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => matchesModelSelection(v, chassis)).length.toLocaleString("en-US");
+        document.getElementById(`counter-${chassis}`).hidden = filters.chassis ? filters.chassis !== chassis : ["3R93", "4Y93"].includes(chassis) || (!!filters.generation && ["4S93","3S73"].includes(chassis));
+        document.getElementById(`total-${chassis}`).textContent = vehicles.filter(v => matchesModelSelection(v, chassis) && matchesGeneration(v, filters.generation)).length.toLocaleString("en-US");
         document.getElementById(`count-${chassis}`).textContent = filteredVehicles.filter(v => matchesModelSelection(v, chassis)).length.toLocaleString("en-US");
       }
       renderTable(filteredVehicles);
@@ -3762,7 +3795,7 @@
     const SUPABASE_URL = "https://qaikzwqdjdxkhhzscish.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vYctD5nCWCFg5l02VHg8uA_OFOLOlYH";
     const F8X_COMMENTS_FUNCTION = `${SUPABASE_URL}/functions/v1/save-vehicle-comments`;
-    const F8X_YEAR_FILES = {"2015": 2015, "2016": 2016, "2017": 2017, "2018": 2018, "2019": 2019, "2020": 2020};
+    const F8X_YEAR_FILES = {"2014": 2014, "2015": 2015, "2016": 2016, "2017": 2017, "2018": 2018, "2019": 2019, "2020": 2020};
     const f8xYearCache = new Map();
     let f8xRequestId = 0;
 
@@ -3802,6 +3835,59 @@
       if (["3R93","4Y93","4S93","3S73"].includes(code) || model.includes("F82") || model.includes("M4")) return "F82";
       return "";
     }
+    // Automatically generated by the photo repository's update-gallery.yml.
+    const F8X_PHOTO_BASE = "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/";
+    let f8xPhotoManifest = {};
+    let f8xPhotoManifestPromise = null;
+
+    function loadF8xPhotoManifest() {
+      if (!f8xPhotoManifestPromise) {
+        f8xPhotoManifestPromise = (async () => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 4000);
+          try {
+            const response = await fetch(F8X_PHOTO_BASE + "gallery.json", {cache:"no-cache", signal:controller.signal});
+            if (!response.ok) throw new Error("Gallery HTTP " + response.status);
+            const manifest = await response.json();
+            if (manifest.version !== 1 || !manifest.photos || typeof manifest.photos !== "object" || Array.isArray(manifest.photos)) throw new Error("Unexpected gallery format");
+            f8xPhotoManifest = manifest.photos;
+          } catch (error) {
+            console.warn("F8x automatic photos unavailable; using existing photo URLs.", error);
+          } finally {
+            clearTimeout(timer);
+          }
+        })();
+      }
+      return f8xPhotoManifestPromise;
+    }
+
+    function findF8xAutomaticPhoto(model, modelCode, paintCode) {
+      const paint = String(paintCode || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{3}$/.test(paint)) return "";
+      const code = String(modelCode || "").trim().toUpperCase();
+      const chassis = String(model || "").trim().toUpperCase();
+      // CS and GTS must never inherit regular F82 coupe photos.
+      const keys = ["3S73","4S93"].includes(code) ? [code] : [code, chassis];
+      let fallback = "";
+      for (const key of keys) {
+        if (!/^(F80|F82|F83|3C93|8M93|3R93|4Y93|3U93|4Z93|3S73|4S93)$/.test(key)) continue;
+        const paths = f8xPhotoManifest[key + ":" + paint];
+        if (!Array.isArray(paths)) continue;
+        for (const path of paths) {
+          if (typeof path !== "string" || !/\.(webp|jpe?g|png|avif)$/i.test(path)) continue;
+          const parts = path.split("/");
+          if (parts.some(part => !part || part === "." || part === ".." || /[\\\u0000-\u001f]/.test(part))) continue;
+          const url = F8X_PHOTO_BASE + parts.map(encodeURIComponent).join("/");
+          const name = parts[parts.length - 1].replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g," ");
+          // The inventory table uses one side-profile image per paint whenever available.
+          if (/\b(?:side profile|side view|sideview|sideprofile|side on|side|profile)\b/.test(name)) return url;
+          if (!fallback) fallback = url;
+        }
+      }
+      if (fallback) return fallback;
+      return "";
+    }
+
     function supabaseF8XToVehicle(record) {
       const original = record.original_csv_data && typeof record.original_csv_data === "object" && !Array.isArray(record.original_csv_data)
         ? record.original_csv_data : {};
@@ -3858,6 +3944,15 @@
           : "https://raw.githubusercontent.com/Sman19/F8x-Ext-Photos-380x260px/main/M4%20CS.png";
         vehicle.interiorData = {...vehicle.interiorData, image: interiorImage};
       }
+      if (vehicle.model === "F80") {
+        const paintName = String(record.exterior_color || "").replace(/^[A-Z0-9]{3} - /i, "").trim();
+        const trimName = String(record.interior_color || "").replace(/^[A-Z0-9]{4} - /i, "").trim();
+        vehicle.exteriorData = {...vehicle.exteriorData, name: paintName || vehicle.exteriorData.name, image: ""};
+        if (trimName) vehicle.interiorData = {...vehicle.interiorData, description: trimName};
+      }
+      // Override only with a matching chassis/model-code and paint-code photo.
+      const automaticPhoto = findF8xAutomaticPhoto(vehicle.model, editionCode, paintCode);
+      if (automaticPhoto) vehicle.exteriorData = {...vehicle.exteriorData, image: automaticPhoto};
       vehicle.sourceSheet = `${record.model_year} ${vehicle.model} ${record.model}`;
       return vehicle;
     }
@@ -3867,15 +3962,22 @@
       currentCsvFile = getCsvFileFromUrl();
       if (currentCsvFile !== "ALL_YEARS" && !F8X_YEAR_FILES[currentCsvFile]) currentCsvFile = "ALL_YEARS";
       const requestedModel = new URLSearchParams(location.search).get("chassis");
-      document.getElementById("model-select").value = ["F80", "F82", "F83", "3R93", "4Y93", "4S93", "3S73"].includes(requestedModel) ? requestedModel : "";
+      const legacy = {"3C93":["F80","pre"],"8M93":["F80","lci"],"3R93":["F82","pre"],"4Y93":["F82","lci"],"3U93":["F83","pre"],"4Z93":["F83","lci"]}[requestedModel];
+      document.getElementById("model-select").value = legacy ? legacy[0] : ["F80", "F82", "F83", "4S93", "3S73"].includes(requestedModel) ? requestedModel : "";
+      const requestedGeneration = new URLSearchParams(location.search).get("generation");
+      document.getElementById("generation-select").value = legacy ? legacy[1] : ["pre","lci"].includes(requestedGeneration) ? requestedGeneration : "";
+      syncGenerationFilter();
       syncDatasetDropdown();
       const table = document.getElementById("table-rows");
       table.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>Loading F80 / F82 / F83 inventory from Supabase...</div></div>';
       try {
         const year = F8X_YEAR_FILES[currentCsvFile];
-        const rows = currentCsvFile === "ALL_YEARS"
-          ? (await Promise.all(Object.values(F8X_YEAR_FILES).map(fetchF8XYear))).flat()
-          : await fetchF8XYear(year);
+        const [rows] = await Promise.all([
+          currentCsvFile === "ALL_YEARS"
+            ? Promise.all(Object.values(F8X_YEAR_FILES).map(fetchF8XYear)).then(batches => batches.flat())
+            : fetchF8XYear(year),
+          loadF8xPhotoManifest()
+        ]);
         if (requestId !== f8xRequestId) return;
         vehicles = rows.filter(r => resolveF8xChassis(r)).map(supabaseF8XToVehicle);
         filteredVehicles = applyCurrentSort([...vehicles]);
