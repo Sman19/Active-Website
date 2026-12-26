@@ -1422,7 +1422,12 @@ function normalizeG80GalleryColor(value) {
     "tanzanite blue": "tanzanite blue ii",
     "dakar yellow": "dakar yellow ii",
     "velvet orchid": "velvet orchid ii",
-    "frozen pure grey 2": "frozen pure grey ii"
+    "frozen pure grey 2": "frozen pure grey ii",
+    "atlantis": "atlantis blue",
+    "aventurin red": "aventurine red",
+    "grigio telesto pearl": "grigio telesto",
+    "grigio telesto pearl effect": "grigio telesto",
+    "verde ermes pearl": "verde ermes"
   };
   return aliases[color] || color;
 }
@@ -1448,25 +1453,44 @@ function parseG80GalleryFilename(filename) {
     bare: !view};
 }
 
+// Supabase exterior_color is authoritative, including when the same paint
+// code occurs with different names. A separate paint_code column is optional.
+function parseG80StoredExterior(exterior) {
+  const text=String(exterior||"").trim();
+  const codeAndName=text.match(/^(?:(?:IND\.?|BMW Individual|Individual)\s*)?([A-Z0-9]{3})\s*[-–—:]\s*(.*)$/i);
+  const codeOnly=text.match(/^(?:(?:IND\.?|BMW Individual|Individual)\s*)?([A-Z0-9]{3})$/i);
+  const code=(codeAndName?.[1]||codeOnly?.[1]||"").toUpperCase();
+  const name=codeAndName?codeAndName[2]:codeOnly?"":text;
+  const normalized=normalizeG80GalleryColor(name);
+  const specific=normalized&&!/^(?:[a-z0-9]{3}|paint|bmw individual paint|special order(?: color| colour)?|individual paint|unknown|n a|not available)$/.test(normalized);
+  return {code,name:specific?name:"",color:specific?normalized:""};
+}
+
+function g80GalleryTarget(knownColor, exterior) {
+  const stored=parseG80StoredExterior(exterior);
+  return stored.color||parseG80StoredExterior(knownColor).color;
+}
+
+function g80PinnedPhotoMatches(url,target) {
+  if(!url||!target)return false;
+  try{
+    const parsed=new URL(url);
+    const name=decodeURIComponent(parsed.pathname.split("/").pop());
+    return parseG80GalleryFilename(name)?.color===target;
+  }catch{return false;}
+}
+
 function matchG80Gallery(index, paintCode, knownColor, exterior) {
   if (!index || !/^[0-9a-f]{40}$/i.test(index.revision) || !Array.isArray(index.images)) return [];
-  const rawName = String(exterior || "").replace(/^\s*(?:(?:IND\.?|BMW Individual)\s+)?[a-z0-9]{3}\s*[-–—:]\s*/i, "");
-  const colors = [knownColor, rawName].map(normalizeG80GalleryColor)
-    .filter(c => c && !/^(?:[a-z0-9]{3}|paint|bmw individual paint|special order color|individual paint)$/.test(c));
+  const target=g80GalleryTarget(knownColor,exterior);
+  if(!target)return [];
   const files = [...new Set(index.images)].map(parseG80GalleryFilename).filter(Boolean);
-  // Prefer the mapped paint name; use the stored color name for new Individual paints.
-  let matches = [];
-  for (const color of colors) {
-    matches = files.filter(file => file.color === color);
-    if (matches.length) break;
-  }
-  // The previous site intentionally shared Java Green imagery between these codes.
-  if (!matches.length && paintCode === "P9B") matches = files.filter(file => file.color === "java green");
-  return matches.sort((a,b) => a.order-b.order || Number(b.bare)-Number(a.bare)
-    || a.filename.localeCompare(b.filename, undefined, {numeric:true})).map(file => ({
-      url: G80_IMAGE_REPO + index.revision + "/" + encodeURIComponent(file.filename),
-      group: "Exterior", label: file.label
-    }));
+  // Exact normalized names only: Mexico Blue, Daytona Beach Blue, Java
+  // Green, Java Green II, and other distinct named paints never cross-match.
+  return files.filter(file=>file.color===target)
+    .sort((a,b)=>a.order-b.order||Number(b.bare)-Number(a.bare)||a.filename.localeCompare(b.filename,undefined,{numeric:true}))
+    .map(file=>({url:G80_IMAGE_REPO+index.revision+"/"+encodeURIComponent(file.filename),
+      group:"Exterior",label:file.label}));
 }
 
 // Match only uploaded carbon-bucket interior photos to the exact upholstery.
@@ -1529,7 +1553,7 @@ function renderG80(row){
   const vin=raw(["VIN"]),year=raw(["Year","Model Year","YEAR"]);
   const model=raw(["Model","Trim","MODEL"])||"BMW M3";
   const dealer=raw(["Dealer Name","Selling Dealer","DEALER NAME"]);
-  const exterior=raw(["Exterior","Exterior Color","EXTERIOR"]);
+  const exterior=String(row.Exterior || raw(["Exterior","Exterior Color","EXTERIOR"]));
   const interior=raw(["Interior","Interior Color","INTERIOR"]);
   const production=raw(["Production Date","PROD","Build Date"]);
   const msrp=raw(["MSRP","MSRP"]);
@@ -1562,12 +1586,20 @@ function renderG80(row){
   document.getElementById("interiorImage").style.background="#e6e8eb";
   const car=document.getElementById("vehicleImage");
   car.closest(".hero")?.classList.add("g80-hero");
-  const paintCode=[codeOf(exterior),String(row["Paint Code"]||"").trim().toUpperCase(),String(exterior||"").trim().match(/^([A-Z0-9]{3})(?:\s|[-–—:]|$)/i)?.[1]?.toUpperCase(),Object.keys(G80_COLORS).find(k=>G80_COLORS[k].name.trim().toLowerCase()===String(exterior||"").trim().toLowerCase())].find(k=>k&&G80_COLORS[k])||codeOf(exterior);
+  const storedPaint=parseG80StoredExterior(exterior);
+  const separatePaintCode=String(row["Paint Code"]||"").trim().toUpperCase();
+  const matchingColorCode=storedPaint.color?Object.keys(G80_COLORS).find(k=>normalizeG80GalleryColor(G80_COLORS[k].name)===storedPaint.color):"";
+  const paintCode=storedPaint.code||(/^[A-Z0-9]{3}$/.test(separatePaintCode)?separatePaintCode:"")||matchingColorCode||"";
   const g80Color=G80_COLORS[paintCode];
-  const image=g80Color?.image||raw(["Vehicle Image","Image URL","Photo URL","Exterior Image"])||lookup("Vehicle Image","Image URL","Photo URL")||"";
-  if(g80Color?.rgb)document.getElementById("exteriorSwatch").style.background=`rgb(${g80Color.rgb})`;
-  if(g80Color?.name)set("exteriorText",`${paintCode} - ${g80Color.name}`);
-  else if(is2024_43AY&&G80_2024_43AY.paint[paintCode])set("exteriorText",`${paintCode} - ${G80_2024_43AY.paint[paintCode][0]}`);
+  const knownPaint=g80Color?.name||(is2024_43AY?G80_2024_43AY.paint[paintCode]?.[0]:"")||"";
+  const galleryTarget=g80GalleryTarget(knownPaint,exterior);
+  const explicitImage=raw(["Vehicle Image","Image URL","Photo URL","Exterior Image"])||lookup("Vehicle Image","Image URL","Photo URL")||"";
+  const image=g80PinnedPhotoMatches(g80Color?.image,galleryTarget)?g80Color.image:"";
+  // Do not overwrite a specific name from Supabase with a generic code mapping.
+  // Swatches are shown only where the existing RGB mapping matches the actual name.
+  if(g80Color?.rgb&&normalizeG80GalleryColor(g80Color.name)===galleryTarget)
+    document.getElementById("exteriorSwatch").style.background=`rgb(${g80Color.rgb})`;
+  if(!storedPaint.name&&knownPaint)set("exteriorText",`${paintCode} - ${knownPaint}`);
   const interiorCode=codeOf(interior);
   const g80Interior=G80_INTERIORS[interiorCode];
   if(g80Interior?.image){
@@ -1601,7 +1633,9 @@ function renderG80(row){
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/f655df3d499b22bd5e72157854c86d74d6e83a71/G80%20Sao%20Paulo%20Met.%20Front.webp",
     "https://raw.githubusercontent.com/Sman19/G80-ext.380x260px/f655df3d499b22bd5e72157854c86d74d6e83a71/G80%20Sau%20Paulo%20Yellow%20Met.%20Back%20Angle.webp"
   ];
-  const exteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : paintCode==="475" ? blackSapphireImages : paintCode==="C31" ? portimaoBlueImages : paintCode==="C4H" ? saoPauloYellowImages : [image].filter(url=>url&&/^https:\/\//i.test(url));
+  const legacyExteriorImages = ["P7V","P9B"].includes(paintCode) ? javaGreenImages : paintCode==="475" ? blackSapphireImages : paintCode==="C31" ? portimaoBlueImages : paintCode==="C4H" ? saoPauloYellowImages : [image];
+  const exteriorImages=legacyExteriorImages.filter(url=>g80PinnedPhotoMatches(url,galleryTarget));
+  if(!exteriorImages.length&&/^https:\/\//i.test(explicitImage))exteriorImages.push(explicitImage);
   const upholsteryCode=String(interiorCode||"").match(/^[A-Z0-9]{4}/i)?.[0]?.toUpperCase();
   const hasBuckets=codes.some(c=>/^(?:S)?0?48C(?:A)?$/i.test(c));
   // Pinned exterior photos remain available during manifest loading. Interior
@@ -1652,7 +1686,7 @@ function renderG80(row){
   const galleryVehicle=detailsVehicle;
   loadG80GalleryIndex().then(index=>{
     if(detailsVehicle!==galleryVehicle)return;
-    const discovered=matchG80Gallery(index,paintCode,g80Color?.name,exterior);
+    const discovered=matchG80Gallery(index,paintCode,knownPaint,exterior);
     const discoveredInterior=matchG80BucketGallery(index,upholsteryCode,hasBuckets);
     if(!discovered.length&&!discoveredInterior.length)return;
     const previous=images[slide];
