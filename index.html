@@ -2087,25 +2087,11 @@
       </div>
 
       <div class="series-row">
-        <div class="series-main">F82 M4</div>
-        <div class="series-cell" data-label="Generation">F82</div>
-        <div class="series-cell" data-label="Body Style">Coupe</div>
+        <div class="series-main">F8x M3 / M4</div>
+        <div class="series-cell" data-label="Generation">F80 / F82</div>
+        <div class="series-cell" data-label="Body Style">Sedan / Coupe</div>
         <div class="series-cell muted" data-label="Notes">ACTIVE</div>
-        <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html?chassis=F82">Open</a></div>
-      </div>
-      <div class="series-row">
-        <div class="series-main">F82 M4 GTS</div>
-        <div class="series-cell" data-label="Generation">F82</div>
-        <div class="series-cell" data-label="Body Style">Coupe</div>
-        <div class="series-cell muted" data-label="Notes">ACTIVE</div>
-        <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html?chassis=4S93">Open</a></div>
-      </div>
-      <div class="series-row">
-        <div class="series-main">F82 M4 CS</div>
-        <div class="series-cell" data-label="Generation">F82</div>
-        <div class="series-cell" data-label="Body Style">Coupe</div>
-        <div class="series-cell muted" data-label="Notes">ACTIVE</div>
-        <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html?chassis=3S73">Open</a></div>
+        <div class="series-cell" data-label="Open"><a class="open-link" href="f8x.html">Open</a></div>
       </div>
       <div class="series-row">
         <div class="series-main">F97 X3 M / F98 X4 M</div>
@@ -2672,11 +2658,15 @@
         summary[series].years[String(year)] = (summary[series].years[String(year)] || 0) + count;
       });
 
+      const f80Pre = summary["F80 M3 Pre-LCI"] || {total:0,years:{}};
+      const f80Lci = summary["F80 M3 LCI"] || {total:0,years:{}};
+      const f80 = {total:f80Pre.total+f80Lci.total,years:{}};
+      for (const part of [f80Pre,f80Lci]) for (const [year,count] of Object.entries(part.years)) f80.years[year]=(f80.years[year]||0)+count;
       const standard = summary["F82 M4"] || {total:0, years:{}};
       const gts = summary["F82 M4 GTS"] || { total: 0, years: {} };
       const cs = summary["F82 M4 CS"] || { total: 0, years: {} };
-      if (summary["F82 M4"] || summary["F82 M4 GTS"] || summary["F82 M4 CS"]) {
-        summary["F82 M4 Overview"] = { total: standard.total + gts.total + cs.total, years: {} };
+      if (f80.total || summary["F82 M4"] || summary["F82 M4 GTS"] || summary["F82 M4 CS"]) {
+        summary["F82 M4 Overview"] = { total: f80.total + standard.total + gts.total + cs.total, years: {} };
       }
 
       const f97 = summary["F97 X3M"] || {total:0, years:{}};
@@ -2753,16 +2743,21 @@
 
         if (name === "F82 M4 Overview") {
           return `<div class="archive-series-card">
-            <div class="archive-series-head"><div class="archive-series-name">F82 M4</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
-            <div class="archive-years">${Object.keys(standard.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=F82&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${standard.years[year].toLocaleString()}</a>`).join("")}</div>
+            <div class="archive-series-head"><div class="archive-series-name">F8x M3 / M4</div><div class="archive-series-count">${item.total.toLocaleString()}</div></div>
             <div class="archive-era-breakdown">
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=F82"><div class="archive-era-info"><div class="archive-era-title">M4 Pre-LCI</div><div class="archive-era-years">2015–2017</div></div><div class="archive-era-total">${[2015,2016,2017].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
-              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=F82"><div class="archive-era-info"><div class="archive-era-title">M4 LCI</div><div class="archive-era-years">2018–2020</div></div><div class="archive-era-total">${[2018,2019,2020].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
+              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3C93"><div class="archive-era-info"><div class="archive-era-title">M3 Pre-LCI</div><div class="archive-era-years">3C93</div></div><div class="archive-era-total">${f80Pre.total.toLocaleString()}</div></a>
+              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=8M93"><div class="archive-era-info"><div class="archive-era-title">M3 LCI</div><div class="archive-era-years">8M93</div></div><div class="archive-era-total">${f80Lci.total.toLocaleString()}</div></a>
+            </div>
+            <div class="archive-years">${Object.keys(f80.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=F80&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${f80.years[year].toLocaleString()}</a>`).join("")}</div>
+            <div class="archive-years" style="margin-top:10px">${Object.keys(standard.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=F82&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${standard.years[year].toLocaleString()}</a>`).join("")}</div>
+            <div class="archive-era-breakdown">
+              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3R93"><div class="archive-era-info"><div class="archive-era-title">M4 Pre-LCI</div><div class="archive-era-years">2015–2017</div></div><div class="archive-era-total">${[2015,2016,2017].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
+              <a class="archive-era-box g80-era-link" href="f8x.html?chassis=4Y93"><div class="archive-era-info"><div class="archive-era-title">M4 LCI</div><div class="archive-era-years">2018–2020</div></div><div class="archive-era-total">${[2018,2019,2020].reduce((sum, year) => sum + (standard.years[year] || 0), 0).toLocaleString()}</div></a>
               <a class="archive-era-box g80-era-link" href="f8x.html?chassis=4S93"><div class="archive-era-info"><div class="archive-era-title">M4 GTS</div><div class="archive-era-years">2016</div></div><div class="archive-era-total">${gts.total.toLocaleString()}</div></a>
               <a class="archive-era-box g80-era-link" href="f8x.html?chassis=3S73"><div class="archive-era-info"><div class="archive-era-title">M4 CS</div><div class="archive-era-years">2019–2020</div></div><div class="archive-era-total">${cs.total.toLocaleString()}</div></a>
             </div>
             <div class="archive-years" style="margin-top:10px">${Object.keys(cs.years).sort().map(year => `<a class="archive-year-chip g80-era-link" href="f8x.html?chassis=3S73&amp;file=${encodeURIComponent(year)}"><strong>${escapeHtml(year)}</strong> · ${cs.years[year].toLocaleString()}</a>`).join("")}</div>
-            <a class="archive-series-linkhint g80-open-link" href="f8x.html?chassis=F82">VIEW F82 M4 DATABASE →</a>
+            <a class="archive-series-linkhint g80-open-link" href="f8x.html">VIEW F8x M3 / M4 DATABASE →</a>
           </div>`;
         }
 
@@ -2965,6 +2960,7 @@
       let series = "";
       if (/F87|\bM2\b/i.test(model)) series = "F87 M2";
       else if (/E82|\b1M\b/i.test(model)) series = "E82 1M";
+      else if (/F80/i.test(model) || ["3C93","8M93"].includes(String(record.model_code || "").toUpperCase())) series = "F80 M3";
       else if (/E90|M3 Sedan|\bCRT\b/i.test(model)) series = "E90 M3";
       else if (/E92|M3 Coupe/i.test(model)) series = "E92 M3";
       else if (/M4\s+GTS/i.test(model) || String(record.model_code || "").toUpperCase() === "4S93") series = "F82 M4 GTS";
@@ -2982,6 +2978,7 @@
         series === "E82 1M" ? `${year} E82 1M Coupe.csv` :
         series === "E90 M3" ? `${year} E90 M3 Sedan${/CRT/i.test(model) ? " CRT" : ""}.csv` :
         series === "E92 M3" ? `${year} E92 M3 Coupe.csv` :
+        series === "F80 M3" ? `${year} F80 M3.csv` :
         series === "F82 M4" ? `${year} F82 M4.csv` :
         series === "F82 M4 GTS" ? `${year} F82 M4 GTS.csv` :
         series === "F82 M4 CS" ? `${year} F82 M4 CS.csv` :
@@ -3043,6 +3040,20 @@
             g80BreakdownRows = Array.isArray(data) ? data : [];
           } else console.warn("G80 breakdown RPC not installed yet:",g80Response.status);
         } catch(e) { console.warn("G80 breakdown unavailable",e); }
+        // Count F80 by exact model code rather than inferred model year.
+        try {
+          const f80Rows = await Promise.all(["3C93","8M93"].flatMap(code => [2014,2015,2016,2017,2018].map(async year => {
+            const url = new URL(`${SUPABASE_URL}/rest/v1/vehicles`);
+            url.searchParams.set("select","id");
+            url.searchParams.set("model_code",`eq.${code}`);
+            url.searchParams.set("model_year",`eq.${year}`);
+            const response = await fetch(url,{method:"HEAD",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Prefer:"count=exact"}});
+            const count = response.headers.get("content-range")?.split("/").pop();
+            if (!response.ok || !/^\d+$/.test(count || "")) throw new Error("F80 count unavailable");
+            return {series:code==="3C93"?"F80 M3 Pre-LCI":"F80 M3 LCI",year,total:Number(count)};
+          })));
+          summary = summary.filter(r => !/^F80(?:\b|$)/i.test(r.series)).concat(f80Rows.filter(r=>r.total>0));
+        } catch(e) { console.warn("F80 counts unavailable",e); }
         // Count standard F82 separately from special editions.
         try {
           const standardRows = await Promise.all([2015,2016,2017,2018,2019,2020].map(async year => {
