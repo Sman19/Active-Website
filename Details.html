@@ -1789,7 +1789,26 @@ function normalizeE90GalleryPaint(value) {
     .replace(/\b(?:2|ii)\b/g, "ii")
     .replace(/\s+/g, " ").trim()
     .replace(/^silverstone(?: ii)?$/, "silverstone ii")
-    .replace(/^dakar yellow(?: ii)?$/, "dakar yellow ii");
+    .replace(/^dakar yellow(?: ii)?$/, "dakar yellow ii")
+    .replace(/^atlantis(?: blue| blau)?$/, "atlantis blue");
+}
+
+// Special paint codes must resolve to their actual paint, never an IND placeholder.
+const E90_ADDITIONAL_GALLERY_PAINTS = {
+  "399":"Atlantis Blue Metallic", "A13":"Atlantic Blue Metallic",
+  "A22":"Sparkling Graphite Metallic", "896":"Blue Water Metallic",
+  "A32":"Sepang Bronze Metallic", "B21":"Atacama Yellow", "S34":"Azurite Black Metallic"
+};
+function resolveE90GalleryPaint(raw, separateCode, exteriorCode) {
+  const stored=String(raw||"").trim();
+  const embedded=stored.match(/^(?:(?:IND\.?|BMW Individual|Individual)\s*(?:[-–—:]\s*)?)?([A-Z0-9]{3})\s*(?:[-–—:]|$)/i)?.[1]?.toUpperCase();
+  const separate=String(separateCode||"").trim().toUpperCase();
+  const generic=code=>["IND","490"].includes(code);
+  const valid=code=>/^[A-Z0-9]{3}$/.test(code||"")&&!generic(code);
+  const code=[embedded,separate,exteriorCode].find(valid)||embedded||separate||exteriorCode;
+  const name=COLORS[code]?.name||E90_ADDITIONAL_GALLERY_PAINTS[code]||
+    stored.replace(/^[A-Z0-9]{3}\s*[-–—:]\s*/i,"").replace(/\s*\|\s*\$[\d,.]+$/,"").trim();
+  return {code,name};
 }
 
 function getE90GalleryWheel(codes) {
@@ -1863,6 +1882,35 @@ function matchE90Gallery(index, repo, paint, variant, wheel, sideOnly) {
   return [...results.values()].sort((a,b) => E90_ANGLE_ORDER.indexOf(a.label)-E90_ANGLE_ORDER.indexOf(b.label));
 }
 
+// Select one coherent exterior configuration. Never substitute a different paint.
+function selectE90ExteriorAngles(angleIndex, configuratorIndex, paint, variant, wheel, allowRepresentative) {
+  function collect(v,w){
+    const byLabel=new Map();
+    for(const item of [
+      ...matchE90Gallery(configuratorIndex,E90_SIDE_REPO,paint,v,w,false),
+      ...matchE90Gallery(angleIndex,E90_ANGLE_REPO,paint,v,w,false)
+    ]){
+      const previous=byLabel.get(item.label);
+      if(!previous||(/\.webp$/i.test(item.filename)&&!/\.webp$/i.test(previous.filename)))byLabel.set(item.label,item);
+    }
+    return [...byLabel.values()].sort((a,b)=>E90_ANGLE_ORDER.indexOf(a.label)-E90_ANGLE_ORDER.indexOf(b.label));
+  }
+  const candidates=[[variant,wheel]];
+  if(allowRepresentative){
+    const otherWheels=["359M","220M","219M"].filter(w=>w!==wheel);
+    const otherVariant=variant==="LCI"?"Pre-LCI":"LCI";
+    candidates.push(...otherWheels.map(w=>[variant,w]),[otherVariant,wheel],...otherWheels.map(w=>[otherVariant,w]));
+  }
+  for(const [v,w] of candidates){
+    const images=collect(v,w);
+    if(images.length){
+      const representative=v!==variant||w!==wheel;
+      return {images:images.map(item=>({...item,representative,photoVariant:v,photoWheel:w})),representative};
+    }
+  }
+  return {images:[],representative:false};
+}
+
 // Match E90 interior reference images by exact upholstery, roof and transmission.
 // Accept canonical "E90 Interior 1 GEAT 6-Speed Slicktop.webp" and existing
 // "Interior 1 GEAT, 6-speed, slicktop.webp" names (case and commas are immaterial).
@@ -1898,7 +1946,7 @@ function matchE90InteriorGallery(index, configuration) {
       label:"Interior "+item.view,filename:item.filename,configuration}));
 }
 
-function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback, exactLegacySide, interiorConfiguration, enabled}) {
+function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback, exactLegacySide, interiorConfiguration, enabled, allowRepresentative}) {
   const hero=car.closest(".hero"), note=hero?.querySelector(".hero-note");
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
   hero?.classList.remove("g80-hero","java-green-hero","interior-slide");
@@ -1906,7 +1954,8 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
   prev.setAttribute("aria-label","Previous vehicle image");
   next.setAttribute("aria-label","Next vehicle image");
   dots.setAttribute("aria-label","Vehicle image selection");
-  const fallbackItem=fallback ? {url:fallback,label:exactLegacySide===fallback?"Side Profile":"Exterior view",group:"Exterior"} : null;
+  const genericFallback=/\/(?:1?IND)(?:%20(?:2MT|ZCP))?\.png(?:\?|$)/i.test(fallback||"");
+  const fallbackItem=fallback ? {url:fallback,label:exactLegacySide===fallback?"Side Profile":"Exterior view",group:"Exterior",genericFallback} : null;
   let images=fallbackItem?[fallbackItem]:[], slide=0;
   const showSlide=index=>{
     if(!images.length)return;
@@ -1916,6 +1965,8 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
     car.alt="BMW M3 Sedan — "+item.label;
     car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"
       ?"Representative "+item.configuration.upholstery+" interior · "+item.configuration.transmission+" · "+item.configuration.roof
+      :item.genericFallback?"Generic BMW Individual illustration — exact paint image unavailable"
+      :item.representative?"Representative exterior image — wheels or facelift may differ ("+item.photoVariant+" · "+item.photoWheel+")"
       :"Image represents configured vehicle";};
     car.onerror=()=>{
       // Keep a representative pinned image usable even if a newly indexed image fails.
@@ -1923,7 +1974,7 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
         car.onerror=()=>{car.style.display="none";if(note)note.textContent="Vehicle image could not be loaded";};
         car.src=fallback;
         car.alt="BMW M3 Sedan — exterior fallback";
-        car.onload=()=>{car.style.display="block";if(note)note.textContent="Representative exterior fallback image";};
+        car.onload=()=>{car.style.display="block";if(note)note.textContent=genericFallback?"Generic BMW Individual illustration — exact paint image unavailable":"Representative exterior fallback image";};
       }else{car.style.display="none";if(note)note.textContent="Vehicle image could not be loaded";}
     };
     car.style.display="block";
@@ -1962,21 +2013,15 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
     interiorConfiguration?.upholstery?loadE90GalleryIndex(E90_INTERIOR_REPO):Promise.resolve(null)
   ]).then(([angles,side,interiors])=>{
     if(detailsVehicle!==vehicle)return;
-    // Check both repositories for angles; prefer WebP, then the configurator repository.
-    const angleImagesByLabel=new Map();
-    for(const item of [
-      ...matchE90Gallery(side.status==="fulfilled"?side.value:null,E90_SIDE_REPO,paint,variant,wheel,false),
-      ...matchE90Gallery(angles.status==="fulfilled"?angles.value:null,E90_ANGLE_REPO,paint,variant,wheel,false)
-    ]){
-      const previous=angleImagesByLabel.get(item.label);
-      if(!previous||(/\.webp$/i.test(item.filename)&&!/\.webp$/i.test(previous.filename)))angleImagesByLabel.set(item.label,item);
-    }
-    const angleImages=[...angleImagesByLabel.values()];
-    const sideImages=matchE90Gallery(side.status==="fulfilled"?side.value:null,E90_SIDE_REPO,paint,variant,wheel,true);
+    const selected=selectE90ExteriorAngles(
+      angles.status==="fulfilled"?angles.value:null,
+      side.status==="fulfilled"?side.value:null,paint,variant,wheel,allowRepresentative);
+    const angleImages=selected.images;
+    const sideImages=selected.representative?[]:matchE90Gallery(side.status==="fulfilled"?side.value:null,E90_SIDE_REPO,paint,variant,wheel,true);
     const interiorImages=matchE90InteriorGallery(interiors.status==="fulfilled"?interiors.value:null,interiorConfiguration);
     if(!angleImages.length&&!sideImages.length&&!interiorImages.length)return;
     // Only use an exact legacy paint/wheel side profile alongside indexed views.
-    const legacySide=exactLegacySide?{url:exactLegacySide,label:"Side Profile",group:"Exterior"}:null;
+    const legacySide=!selected.representative&&exactLegacySide?{url:exactLegacySide,label:"Side Profile",group:"Exterior"}:null;
     const exteriorImages=angleImages.length||sideImages.length
       ?[...angleImages,...(sideImages.length?sideImages:legacySide?[legacySide]:[])]
         .sort((a,b)=>E90_ANGLE_ORDER.indexOf(a.label)-E90_ANGLE_ORDER.indexOf(b.label))
@@ -2045,15 +2090,11 @@ function render(row){
   const galleryVariant=getE90GalleryVariant(year,prod);
   const legacyWheelKey=({"219M":"STD","220M":"2MT","359M":"ZCP"})[galleryWheel];
   const storedGalleryPaint=String(row.Exterior||exteriorRaw||"").trim();
-  const galleryCodeMatch=storedGalleryPaint.match(/^([A-Z0-9]{3})\s*(?:[-–—:]|$)/i);
-  const separateGalleryCode=String(getField(row,["Paint Code"])||"").trim().toUpperCase();
-  const galleryColorCode=galleryCodeMatch?.[1]?.toUpperCase() || (/^[A-Z0-9]{3}$/.test(separateGalleryCode)?separateGalleryCode:exteriorCode);
-  const additionalGalleryPaints={
-    "A22":"Sparkling Graphite Metallic", "896":"Blue Water Metallic",
-    "A32":"Sepang Bronze Metallic", "B21":"Atacama Yellow", "S34":"Azurite Black Metallic"
-  };
-  const galleryPaint=COLORS[galleryColorCode]?.name || additionalGalleryPaints[galleryColorCode]
-    || storedGalleryPaint.replace(/^[A-Z0-9]{3}\s*[-–—:]\s*/i,"").replace(/\s*\|\s*\$[\d,.]+$/,"").trim();
+  const {code:galleryColorCode,name:galleryPaint}=resolveE90GalleryPaint(
+    storedGalleryPaint,row["Paint Code"]||getField(row,["Paint Code","paint_code"]),exteriorCode);
+  // The Individual paint name is more important than an unavailable wheel/LCI match.
+  const allowRepresentative=!(["300","668","A29","A30","A52","A73","A75","381","A22"].includes(galleryColorCode))
+    || codes.some(c=>/^(?:IND|Z9B)$/i.test(c));
   // Two legacy Frozen Grey/Black mappings in the original file are ambiguous;
   // leave them as the existing single-image fallback, not a verified side view.
   const exactLegacySide=["IND","U83","U91"].includes(galleryColorCode)?"":(
@@ -2061,7 +2102,7 @@ function render(row){
     || CONFIGURATOR_EXTERIOR_PHOTOS[galleryColorCode]?.[legacyWheelKey] || "");
   renderE90ExteriorGallery({
     car, vehicle, paint:galleryPaint, variant:galleryVariant,
-    wheel:galleryWheel, fallback:selectedExteriorImage, exactLegacySide,
+    wheel:galleryWheel, fallback:selectedExteriorImage, exactLegacySide, allowRepresentative,
     interiorConfiguration:getE90InteriorConfiguration(interiorRaw,codes),
     enabled:!is2012CRT && Boolean(galleryVariant) && !/\b(?:E92|E93|F80|F82|F83|CRT)\b/i.test(model)
   });
