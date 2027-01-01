@@ -164,6 +164,10 @@
     .hero.g80-hero:has(.hero-dots:not([hidden])){padding-bottom:135px;min-height:650px}
     .hero.g80-hero .hero-dots{bottom:36px}
     @media(max-width:720px){.hero.g80-hero:has(.hero-dots:not([hidden])){min-height:430px;padding-bottom:110px}.hero.g80-hero .hero-dots{bottom:36px}}
+    /* E90: reserve room for the same exterior navigation used by the G80. */
+    .hero.e90-hero:has(.hero-dots:not([hidden])){padding-bottom:106px;min-height:540px}
+    .hero.e90-hero .hero-dots{max-width:calc(100% - 80px)}
+    @media(max-width:720px){.hero.e90-hero:has(.hero-dots:not([hidden])){padding-bottom:95px;min-height:350px}}
     .hero-arrow[hidden],.hero-dots[hidden]{display:none!important}
     @media(max-width:720px){.hero-prev{left:8px}.hero-next{right:8px}.hero-arrow{width:34px;height:34px}}
     .hero-note{position:absolute;right:20px;bottom:15px;color:#999;font-size:13px}.section{scroll-margin-top:145px;padding:38px 7% 48px;border-bottom:1px solid #edf0f2}.heading{margin:0 0 25px;font-size:24px;letter-spacing:.04em;font-weight:650}
@@ -1761,6 +1765,151 @@ function renderG80(row){
   document.getElementById("content").style.display="block";
 }
 
+// E90 exterior gallery: two independent GitHub Actions image indexes.
+// Filename convention: E90 <paint> <Pre-LCI|LCI> <wheel> <angle>.<ext>
+// Side profiles: E90 <paint> <wheel>.<ext> (shared across model years).
+const E90_ANGLE_REPO = "https://raw.githubusercontent.com/Sman19/E90-ext.380x260px/";
+const E90_SIDE_REPO = "https://raw.githubusercontent.com/Sman19/2011-E90-M3-Configurator/";
+const E90_IMAGE_INDEX_PROMISES = new Map();
+const E90_IMAGE_EXTENSION = /\.(?:webp|png|jpe?g|avif)$/i;
+const E90_ANGLE_ORDER = ["Front Angle","Side Profile","Front","Back Angle","Back"];
+
+function normalizeE90GalleryPaint(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/^\s*(?:ind\.?|bmw individual|individual)\s+/, "")
+    .replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/\b(?:metallic|metalic|met)\b/g, " ")
+    .replace(/\bgray\b/g, "grey")
+    .replace(/\binterlogos\b/g, "interlagos")
+    .replace(/\bmelborune\b/g, "melbourne")
+    .replace(/\b(?:2|ii)\b/g, "ii")
+    .replace(/\s+/g, " ").trim();
+}
+
+function getE90GalleryWheel(codes) {
+  const normalized = (Array.isArray(codes) ? codes : []).map(code => String(code).toUpperCase().trim());
+  if (normalized.some(code => /^(?:ZCP|(?:S)?0?7MA(?:A)?)$/.test(code))) return "359M";
+  if (normalized.some(code => /^(?:S)?0?2MT(?:A|\.1)?$/.test(code))) return "220M";
+  return "219M";
+}
+
+function getE90GalleryVariant(year, production) {
+  const modelYear = String(year || "").trim();
+  // North American E90 M3 model-year split, consistent with the archive.
+  if (modelYear === "2008") return "Pre-LCI";
+  if (/^20(?:09|10|11)$/.test(modelYear)) return "LCI";
+  if (modelYear) return "";
+  const date = String(production || "").match(/^(\d{4})-(\d{2})(?:-|$)/);
+  if (!date) return "";
+  const month = Number(date[1]) * 12 + Number(date[2]);
+  return month >= 2007*12+1 && month < 2012*12+1
+    ? (month < 2008*12+9 ? "Pre-LCI" : "LCI") : "";
+}
+
+function loadE90GalleryIndex(repo) {
+  if (!E90_IMAGE_INDEX_PROMISES.has(repo)) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const request = fetch(repo + "main/images.json", {
+      cache: "no-cache", signal: controller.signal
+    }).then(response => {
+      if (!response.ok) throw new Error("E90 image index unavailable");
+      return response.json();
+    }).then(index => {
+      if (!index || !/^[0-9a-f]{40}$/i.test(index.revision) || !Array.isArray(index.images))
+        throw new Error("Invalid E90 image index");
+      return index;
+    }).finally(() => clearTimeout(timer));
+    E90_IMAGE_INDEX_PROMISES.set(repo, request);
+    request.catch(() => { E90_IMAGE_INDEX_PROMISES.delete(repo); });
+  }
+  return E90_IMAGE_INDEX_PROMISES.get(repo);
+}
+
+function matchE90Gallery(index, repo, paint, variant, wheel, sideOnly) {
+  if (!index || !/^[0-9a-f]{40}$/i.test(index.revision) || !Array.isArray(index.images)) return [];
+  const target = normalizeE90GalleryPaint(paint);
+  if (!target || !wheel || (!sideOnly && !variant)) return [];
+  const results = new Map();
+  for (const filename of index.images) {
+    if (typeof filename !== "string" || /[\/\\]/.test(filename) || !E90_IMAGE_EXTENSION.test(filename)) continue;
+    const stem = filename.replace(E90_IMAGE_EXTENSION, "").trim();
+    const match = sideOnly
+      ? stem.match(/^E90\s+(.+?)\s+(219M|220M|359M)(?:\s+(?:Side Profile|Side))?$/i)
+      : stem.match(/^E90\s+(.+?)\s+(Pre-LCI|LCI)\s+(219M|220M|359M)\s+(Front Angle|Front|Back Angle|Back)$/i);
+    if (!match || normalizeE90GalleryPaint(match[1]) !== target) continue;
+    const fileWheel = sideOnly ? match[2] : match[3];
+    if (fileWheel.toUpperCase() !== wheel || (!sideOnly && match[2].toLowerCase() !== variant.toLowerCase())) continue;
+    const label = sideOnly ? "Side Profile" : E90_ANGLE_ORDER.find(angle => angle.toLowerCase() === match[4].toLowerCase());
+    const item = {url:repo+index.revision+"/"+encodeURIComponent(filename), label, group:"Exterior", filename};
+    // Prefer WebP if both a PNG and a WebP exist for the same view.
+    if (!results.has(label) || (/\.webp$/i.test(filename) && !/\.webp$/i.test(results.get(label).filename))) results.set(label,item);
+  }
+  return [...results.values()].sort((a,b) => E90_ANGLE_ORDER.indexOf(a.label)-E90_ANGLE_ORDER.indexOf(b.label));
+}
+
+function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback, exactLegacySide, enabled}) {
+  const hero=car.closest(".hero"), note=hero?.querySelector(".hero-note");
+  const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
+  hero?.classList.remove("g80-hero","java-green-hero","interior-slide");
+  hero?.classList.add("e90-hero");
+  prev.setAttribute("aria-label","Previous exterior image");
+  next.setAttribute("aria-label","Next exterior image");
+  dots.setAttribute("aria-label","Exterior image selection");
+  const fallbackItem=fallback ? {url:fallback,label:exactLegacySide===fallback?"Side Profile":"Exterior view",group:"Exterior"} : null;
+  let images=fallbackItem?[fallbackItem]:[], slide=0;
+  const showSlide=index=>{
+    if(!images.length)return;
+    slide=((index%images.length)+images.length)%images.length;
+    const item=images[slide];
+    car.alt="BMW M3 Sedan — "+item.label;
+    car.onload=()=>{car.style.display="block";if(note)note.textContent="Image represents configured vehicle";};
+    car.onerror=()=>{
+      // Keep a representative pinned image usable even if a newly indexed image fails.
+      if(fallback && item.url!==fallback){
+        car.onerror=()=>{car.style.display="none";if(note)note.textContent="Vehicle image could not be loaded";};
+        car.src=fallback;
+        car.alt="BMW M3 Sedan — exterior fallback";
+        car.onload=()=>{car.style.display="block";if(note)note.textContent="Representative exterior fallback image";};
+      }else{car.style.display="none";if(note)note.textContent="Vehicle image could not be loaded";}
+    };
+    car.style.display="block";
+    car.src=item.url;
+    [...dots.querySelectorAll("button")].forEach((dot,i)=>dot.setAttribute("aria-current",String(i===slide)));
+  };
+  const buildGallery=()=>{
+    prev.hidden=next.hidden=dots.hidden=images.length<2;
+    dots.replaceChildren();
+    prev.onclick=()=>showSlide(slide-1);
+    next.onclick=()=>showSlide(slide+1);
+    if(!dots.hidden){
+      const group=document.createElement("div");group.className="hero-dot-group";
+      const label=document.createElement("span");label.className="hero-dot-label";label.textContent="Exterior";group.appendChild(label);
+      const buttons=document.createElement("div");buttons.className="hero-dot-buttons";
+      images.forEach((item,i)=>{
+        const dot=document.createElement("button");dot.type="button";dot.title=item.label;
+        dot.setAttribute("aria-label",item.label);dot.onclick=()=>showSlide(i);buttons.appendChild(dot);
+      });
+      group.appendChild(buttons);dots.appendChild(group);
+    }
+    if(images.length)showSlide(0);
+    else{car.removeAttribute("src");car.style.display="none";if(note)note.textContent="Vehicle image not yet mapped for this paint code.";}
+  };
+  buildGallery();
+  if(!enabled || !normalizeE90GalleryPaint(paint))return;
+  Promise.allSettled([loadE90GalleryIndex(E90_ANGLE_REPO),loadE90GalleryIndex(E90_SIDE_REPO)]).then(([angles,side])=>{
+    if(detailsVehicle!==vehicle)return;
+    const angleImages=matchE90Gallery(angles.status==="fulfilled"?angles.value:null,E90_ANGLE_REPO,paint,variant,wheel,false);
+    const sideImages=matchE90Gallery(side.status==="fulfilled"?side.value:null,E90_SIDE_REPO,paint,variant,wheel,true);
+    if(!angleImages.length&&!sideImages.length)return;
+    // Only use an exact legacy paint/wheel side profile alongside indexed views.
+    const legacySide=exactLegacySide?{url:exactLegacySide,label:"Side Profile",group:"Exterior"}:null;
+    images=[...angleImages,...(sideImages.length?sideImages:legacySide?[legacySide]:[])]
+      .sort((a,b)=>E90_ANGLE_ORDER.indexOf(a.label)-E90_ANGLE_ORDER.indexOf(b.label));
+    buildGallery();
+  });
+}
+
 function render(row){
   if(isG80Record(row))return renderG80(row);
   const exteriorRaw=getField(row,["EXTERIOR","Exterior","Color","Paint Code","PAINT"]);
@@ -1814,17 +1963,26 @@ function render(row){
   document.getElementById("exteriorSwatch").style.background=`rgb(${color.rgb})`;
   const intEl=document.getElementById("interiorImage");if(interior.image)intEl.style.backgroundImage=`url("${interior.image}")`;else intEl.style.background="#222";
   const car=document.getElementById("vehicleImage");
-  car.closest(".hero")?.classList.remove("g80-hero");
   const configuratorExteriorImage=getConfiguratorExteriorPhoto(exteriorCode,codes);
   const selectedExteriorImage=configuratorExteriorImage||color.image||"";
-
-  if(selectedExteriorImage){
-    car.src=selectedExteriorImage;
-    car.style.display="block";
-  }else{
-    car.style.display="none";
-    car.parentElement.insertAdjacentHTML("beforeend","<div style='font-size:18px;color:#777'>Vehicle image not yet mapped for this paint code.</div>");
-  }
+  const galleryWheel=getE90GalleryWheel(codes);
+  const galleryVariant=getE90GalleryVariant(year,prod);
+  const legacyWheelKey=({"219M":"STD","220M":"2MT","359M":"ZCP"})[galleryWheel];
+  const storedGalleryPaint=String(row.Exterior||exteriorRaw||"").trim();
+  const galleryCodeMatch=storedGalleryPaint.match(/^([A-Z0-9]{3})\s*(?:[-–—:]|$)/i);
+  const separateGalleryCode=String(getField(row,["Paint Code"])||"").trim().toUpperCase();
+  const galleryColorCode=galleryCodeMatch?.[1]?.toUpperCase() || (/^[A-Z0-9]{3}$/.test(separateGalleryCode)?separateGalleryCode:exteriorCode);
+  const galleryPaint=COLORS[galleryColorCode]?.name || storedGalleryPaint.replace(/^[A-Z0-9]{3}\s*[-–—:]\s*/i,"").replace(/\s*\|\s*\$[\d,.]+$/,"").trim();
+  // Two legacy Frozen Grey/Black mappings in the original file are ambiguous;
+  // leave them as the existing single-image fallback, not a verified side view.
+  const exactLegacySide=["IND","U83","U91"].includes(galleryColorCode)?"":(
+    CONFIGURATOR_INDIVIDUAL_EXTERIOR_PHOTOS[galleryColorCode]?.[legacyWheelKey]
+    || CONFIGURATOR_EXTERIOR_PHOTOS[galleryColorCode]?.[legacyWheelKey] || "");
+  renderE90ExteriorGallery({
+    car, vehicle, paint:galleryPaint, variant:galleryVariant,
+    wheel:galleryWheel, fallback:selectedExteriorImage, exactLegacySide,
+    enabled:!is2012CRT && Boolean(galleryVariant) && !/\b(?:E92|E93|F80|F82|F83|CRT)\b/i.test(model)
+  });
 
   const dg=document.getElementById("detailsGrid");
   [["VIN",vin],["Model Year",year],["Model",model],["Production Date",prod],["Transmission",codes.includes("2MK")?"M Double-Clutch Transmission":"6-Speed Manual"],["Exterior Code",exteriorCode],["Interior Code",interiorCode],["Country","—"]].forEach((x)=>dg.appendChild(detail(x[0],x[1])));
