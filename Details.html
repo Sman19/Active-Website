@@ -1769,7 +1769,7 @@ function renderG80(row){
 }
 
 // E90 gallery: independently indexed exterior angles, side profiles, and interiors.
-// Filename convention: E90 <paint> <Pre-LCI|LCI> <wheel> <angle>.<ext>
+// Exterior angles: E90 <paint> <variant> <wheel> <angle>.<ext> (wheel and variant may be reversed).
 // Side profiles: E90 <paint> <wheel>.<ext> (shared across model years).
 const E90_ANGLE_REPO = "https://raw.githubusercontent.com/Sman19/E90-ext.380x260px/";
 const E90_SIDE_REPO = "https://raw.githubusercontent.com/Sman19/2011-E90-M3-Configurator/";
@@ -1787,7 +1787,9 @@ function normalizeE90GalleryPaint(value) {
     .replace(/\binterlogos\b/g, "interlagos")
     .replace(/\bmelborune\b/g, "melbourne")
     .replace(/\b(?:2|ii)\b/g, "ii")
-    .replace(/\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim()
+    .replace(/^silverstone(?: ii)?$/, "silverstone ii")
+    .replace(/^dakar yellow(?: ii)?$/, "dakar yellow ii");
 }
 
 function getE90GalleryWheel(codes) {
@@ -1838,12 +1840,21 @@ function matchE90Gallery(index, repo, paint, variant, wheel, sideOnly) {
   for (const filename of index.images) {
     if (typeof filename !== "string" || /[\/\\]/.test(filename) || !E90_IMAGE_EXTENSION.test(filename)) continue;
     const stem = filename.replace(E90_IMAGE_EXTENSION, "").trim();
-    const match = sideOnly
-      ? stem.match(/^E90\s+(.+?)\s+(219M|220M|359M)(?:\s+(?:Side Profile|Side))?$/i)
-      : stem.match(/^E90\s+(.+?)\s+(Pre-LCI|LCI)\s+(219M|220M|359M)\s+(Front Angle|Front|Back Angle|Back)$/i);
+    const sideMatch = sideOnly
+      ? stem.match(/^E90\s+(.+?)\s+(219M|220M|359M|2MT|ZCP)(?:\s+(?:Side Profile|Side))?$/i)
+      : null;
+    const variantFirst = !sideOnly
+      ? stem.match(/^E90\s+(.+?)\s+(Pre-LCI|LCI)\s+(219M|220M|359M|2MT|ZCP)\s+(Front Angle|Front|Back Angle|Back)$/i)
+      : null;
+    const wheelFirst = !sideOnly && !variantFirst
+      ? stem.match(/^E90\s+(.+?)\s+(219M|220M|359M|2MT|ZCP)\s+(Pre-LCI|LCI)\s+(Front Angle|Front|Back Angle|Back)$/i)
+      : null;
+    const match = sideMatch || variantFirst || wheelFirst;
     if (!match || normalizeE90GalleryPaint(match[1]) !== target) continue;
-    const fileWheel = sideOnly ? match[2] : match[3];
-    if (fileWheel.toUpperCase() !== wheel || (!sideOnly && match[2].toLowerCase() !== variant.toLowerCase())) continue;
+    const rawWheel = (variantFirst ? match[3] : match[2]).toUpperCase();
+    const fileWheel = ({ "2MT":"220M", "ZCP":"359M" })[rawWheel] || rawWheel;
+    const fileVariant = sideOnly ? "" : variantFirst ? match[2] : match[3];
+    if (fileWheel !== wheel || (!sideOnly && fileVariant.toLowerCase() !== variant.toLowerCase())) continue;
     const label = sideOnly ? "Side Profile" : E90_ANGLE_ORDER.find(angle => angle.toLowerCase() === match[4].toLowerCase());
     const item = {url:repo+index.revision+"/"+encodeURIComponent(filename), label, group:"Exterior", filename};
     // Prefer WebP if both a PNG and a WebP exist for the same view.
@@ -1951,7 +1962,16 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
     interiorConfiguration?.upholstery?loadE90GalleryIndex(E90_INTERIOR_REPO):Promise.resolve(null)
   ]).then(([angles,side,interiors])=>{
     if(detailsVehicle!==vehicle)return;
-    const angleImages=matchE90Gallery(angles.status==="fulfilled"?angles.value:null,E90_ANGLE_REPO,paint,variant,wheel,false);
+    // Check both repositories for angles; prefer WebP, then the configurator repository.
+    const angleImagesByLabel=new Map();
+    for(const item of [
+      ...matchE90Gallery(side.status==="fulfilled"?side.value:null,E90_SIDE_REPO,paint,variant,wheel,false),
+      ...matchE90Gallery(angles.status==="fulfilled"?angles.value:null,E90_ANGLE_REPO,paint,variant,wheel,false)
+    ]){
+      const previous=angleImagesByLabel.get(item.label);
+      if(!previous||(/\.webp$/i.test(item.filename)&&!/\.webp$/i.test(previous.filename)))angleImagesByLabel.set(item.label,item);
+    }
+    const angleImages=[...angleImagesByLabel.values()];
     const sideImages=matchE90Gallery(side.status==="fulfilled"?side.value:null,E90_SIDE_REPO,paint,variant,wheel,true);
     const interiorImages=matchE90InteriorGallery(interiors.status==="fulfilled"?interiors.value:null,interiorConfiguration);
     if(!angleImages.length&&!sideImages.length&&!interiorImages.length)return;
@@ -2028,7 +2048,12 @@ function render(row){
   const galleryCodeMatch=storedGalleryPaint.match(/^([A-Z0-9]{3})\s*(?:[-–—:]|$)/i);
   const separateGalleryCode=String(getField(row,["Paint Code"])||"").trim().toUpperCase();
   const galleryColorCode=galleryCodeMatch?.[1]?.toUpperCase() || (/^[A-Z0-9]{3}$/.test(separateGalleryCode)?separateGalleryCode:exteriorCode);
-  const galleryPaint=COLORS[galleryColorCode]?.name || storedGalleryPaint.replace(/^[A-Z0-9]{3}\s*[-–—:]\s*/i,"").replace(/\s*\|\s*\$[\d,.]+$/,"").trim();
+  const additionalGalleryPaints={
+    "A22":"Sparkling Graphite Metallic", "896":"Blue Water Metallic",
+    "A32":"Sepang Bronze Metallic", "B21":"Atacama Yellow", "S34":"Azurite Black Metallic"
+  };
+  const galleryPaint=COLORS[galleryColorCode]?.name || additionalGalleryPaints[galleryColorCode]
+    || storedGalleryPaint.replace(/^[A-Z0-9]{3}\s*[-–—:]\s*/i,"").replace(/\s*\|\s*\$[\d,.]+$/,"").trim();
   // Two legacy Frozen Grey/Black mappings in the original file are ambiguous;
   // leave them as the existing single-image fallback, not a verified side view.
   const exactLegacySide=["IND","U83","U91"].includes(galleryColorCode)?"":(
