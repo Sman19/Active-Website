@@ -164,6 +164,9 @@
     .hero.g80-hero:has(.hero-dots:not([hidden])){padding-bottom:135px;min-height:650px}
     .hero.g80-hero .hero-dots{bottom:36px}
     @media(max-width:720px){.hero.g80-hero:has(.hero-dots:not([hidden])){min-height:430px;padding-bottom:110px}.hero.g80-hero .hero-dots{bottom:36px}}
+    /* White E90 photo panel; remove the drop shadow around opaque photo backgrounds. */
+    .hero.e90-hero{background:#fff}
+    .hero.e90-hero #vehicleImage{filter:none}
     /* E90: reserve room for the same exterior navigation used by the G80. */
     .hero.e90-hero:has(.hero-dots:not([hidden])){padding-bottom:106px;min-height:540px}
     .hero.e90-hero .hero-dots{max-width:calc(100% - 80px)}
