@@ -167,6 +167,11 @@
     /* White E90 photo panel; remove the drop shadow around opaque photo backgrounds. */
     .hero.e90-hero{background:#fff}
     .hero.e90-hero #vehicleImage{filter:none}
+    /* Enlarge indexed exterior angles only; keep side profiles and interiors at their original size. */
+    .hero.e90-hero.e90-angle-slide{overflow:hidden}
+    .hero.e90-hero.e90-angle-slide #vehicleImage{transform:scale(1.35);transform-origin:center center;pointer-events:none}
+    @media(max-width:720px){.hero.e90-hero.e90-angle-slide #vehicleImage{transform:scale(1.10)}}
+    @media print{.hero.e90-hero.e90-angle-slide #vehicleImage{transform:none}}
     /* E90: reserve room for the same exterior navigation used by the G80. */
     .hero.e90-hero:has(.hero-dots:not([hidden])){padding-bottom:106px;min-height:540px}
     .hero.e90-hero .hero-dots{max-width:calc(100% - 80px)}
@@ -521,6 +526,7 @@ async function exportDetailsInstagram(){
       main{padding:0 42px!important;}
       .hero{min-height:340px!important;padding:16px 28px!important;margin:8px 0 12px!important;}
       .hero img{max-height:320px!important;object-fit:contain!important;}
+      .hero.e90-hero.e90-angle-slide #vehicleImage{transform:none!important;}
       .section{padding:20px 10px 26px!important;margin:0!important;scroll-margin-top:0!important;}
       .heading{font-size:29px!important;margin-bottom:18px!important;}
       .two-col{gap:28px!important;grid-template-columns:1.35fr 1fr!important;}
@@ -1949,7 +1955,7 @@ function matchE90InteriorGallery(index, configuration) {
 function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback, exactLegacySide, interiorConfiguration, enabled, allowRepresentative}) {
   const hero=car.closest(".hero"), note=hero?.querySelector(".hero-note");
   const prev=document.getElementById("heroPrev"), next=document.getElementById("heroNext"), dots=document.getElementById("heroDots");
-  hero?.classList.remove("g80-hero","java-green-hero","interior-slide");
+  hero?.classList.remove("g80-hero","java-green-hero","interior-slide","e90-angle-slide");
   hero?.classList.add("e90-hero");
   prev.setAttribute("aria-label","Previous vehicle image");
   next.setAttribute("aria-label","Next vehicle image");
@@ -1962,6 +1968,7 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
     slide=((index%images.length)+images.length)%images.length;
     const item=images[slide];
     hero?.classList.toggle("interior-slide",item.group==="Interior");
+    hero?.classList.toggle("e90-angle-slide",item.group==="Exterior" && Boolean(item.filename) && ["Front Angle","Front","Back Angle","Back"].includes(item.label));
     car.alt="BMW M3 Sedan — "+item.label;
     car.onload=()=>{car.style.display="block";if(note)note.textContent=item.group==="Interior"
       ?"Representative "+item.configuration.upholstery+" interior · "+item.configuration.transmission+" · "+item.configuration.roof
@@ -1969,6 +1976,7 @@ function renderE90ExteriorGallery({car, vehicle, paint, variant, wheel, fallback
       :item.representative?"Representative exterior image — wheels or facelift may differ ("+item.photoVariant+" · "+item.photoWheel+")"
       :"Image represents configured vehicle";};
     car.onerror=()=>{
+      hero?.classList.remove("e90-angle-slide");
       // Keep a representative pinned image usable even if a newly indexed image fails.
       if(item.group==="Exterior" && fallback && item.url!==fallback){
         car.onerror=()=>{car.style.display="none";if(note)note.textContent="Vehicle image could not be loaded";};
